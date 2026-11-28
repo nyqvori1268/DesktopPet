@@ -45,7 +45,7 @@ git push origin HEAD
 git push origin v1.0.0
 ```
 
-Release 有四個 Assets：ZIP、SHA256SUMS.txt、update.json、update.sig。工作流程只有 release job 具有 `contents: write`；PR 不讀私鑰，標籤缺私鑰、公開金鑰或版本不符時安全失敗。
+Release 有五個下載 Assets：版本命名手動 ZIP、自動更新 ZIP、SHA256SUMS.txt、update.json、update.sig（見下方雙 ZIP 說明）。工作流程只有 release job 具有 `contents: write`；PR 不讀私鑰，標籤缺私鑰、公開金鑰或版本不符時安全失敗。
 
 ## 更新協定
 
@@ -59,7 +59,7 @@ Release 有四個 Assets：ZIP、SHA256SUMS.txt、update.json、update.sig。工
 
 ZIP 僅接受五個允許路徑：`DesktopPet.exe`、`Updater.exe`、`data/dialogue.json`、`README.md`、`CHANGELOG.md`。拒絕額外檔案、目錄記錄、壓縮、重複名稱、加密、符號連結、資料描述器、ZIP64、路徑穿越或錯誤 CRC。全部 ZIP 的 SHA-256 受簽章保護。
 
-更新流程：背景下載 → 驗證 → 啟動目前可信更新器的暫存副本 → 等候主程式結束 → 寫交易日誌、備份五個檔案 → 逐檔原子替換（含 Updater.exe）→ 新程式以保存的計時狀態啟動 → 就緒事件及三秒存活 → 刪日誌、清備份。失敗停止新程序、回復備份並重啟舊版。設定不在白名單，不會被替換。
+更新流程：背景下載 → 驗證 → 啟動目前可信更新器的暫存副本 → 等候主程式結束 → 寫交易日誌、備份五個檔案 → 逐檔原子替換（含 Updater.exe）→ 新程式以保存的計時狀態啟動 → 就緒事件及三秒存活 → 持久化 committing → 提交信任收據 → 清備份、最後刪日誌。信任未提交的失敗才可回復舊版；已提交者只驗證新檔及完成清理，衝突或狀態不明時停止並保留現場。設定不在白名單，不會被替換。
 
 `.desktoppet-transaction.json` 存在時，正常啟動會先使用暫存更新器執行回復。備份尚未完成的 backing 階段沒有修改程式檔，可安全清理；prepared／installed 階段回復備份。回復失敗會保留日誌及備份，請勿手動刪除。非交易期間清理超過七天的暫存下載與更新器副本。
 
@@ -71,7 +71,7 @@ Windows CTest 加入實際 handle 繼承、程序身分、準備就緒／取消�
 
 ## 後續版本
 
-修改 CMake 版本、`src/pet.rc` 檔案與產品版本、CHANGELOG。使用同一組可信金鑰、完成建置與驗收，再推送新的 `vX.Y.Z` Tag。不得覆寫已發布版本或重用標籤。
+修改 CMake 單一版本來源及 CHANGELOG；`src/pet.rc.in`／`src/app.manifest.in` 會自動生成版本資源與 manifest，不手動修改 generated 或已移除的舊檔。使用同一組可信金鑰、完成建置與驗收，再推送新的 `vX.Y.Z` Tag。不得覆寫已發布版本或重用標籤。
 
 
 ## v1.2.0 的兩種 ZIP
@@ -139,3 +139,12 @@ Windows 建置及測試後，既有 Package.ps1 會自動產生 `DesktopPet_v1.4
 ## v1.5.2 並行計時與品牌
 
 版本由 CMake 單一來源產生為 1.5.2；發布前完成 [V152_TESTING.md](V152_TESTING.md) 的 Windows Release／完整 CTest、原生 UI、多螢幕／焦點、三模式佇列／跨更新及效能實測。新品牌使用原 `assets/icons/pet.ico` 路徑與資源 ID 1，兩個 EXE 都需重新編譯；九尺寸內嵌且不另包大 PNG。全部寵物素材、五檔自動更新白名單、正式簽署與雙 ZIP／SHA256SUMS／provenance 流程不變。增量包不是自動更新包；本次沒有建立 Tag 或 Release。
+
+
+## v1.5.5 驗收
+
+參照 [V155_TESTING.md](V155_TESTING.md)，原 20 項 CTest 全保留，新增 2 項（共 22）與 17 個 portable header 編譯目標。必須使用 Windows Release／CTest／Test-PE 核對實際產物；Server 2022 的 DWM capability gate 保留，不跳過既有像素或安全斷言。
+
+新的 bootstrap 使用 `--recover-handoff` 與原正常更新相同的受限 inherited process／ready／cancel handles；驗證 PID／creation／檔案身分及 DPJ3／Updater 雜湊後，ready 才授權 bootstrap 結束，更新器以 kernel handle 等真正退出，90 秒逾時不授權替換。這是本地復原交接，Release manifest／ECDSA／ZIP／DPJ3 格式均不變。舊 `--recover target` 保留供舊客戶端／人工操作，不能以它取代新 bootstrap 的退出握手，也不能假設已修補舊版 bootstrap 的競態。
+
+遇到未支援設定 schema 時安裝更新前保存亦被阻止，必須先用相容版本確認原始資料；不應強制把 schema 改成 1。此次交付不建立 Tag／Release。

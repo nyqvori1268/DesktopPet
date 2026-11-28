@@ -26,19 +26,29 @@ int WINAPI wWinMain(HINSTANCE,HINSTANCE,PWSTR,int){
  try{
   if(a.size()==10){if(a[8]!=L"--language")throw std::runtime_error(tr(TextId::S259));setUILanguage(languageFromCode(utf8(a[9])));a.resize(8);}
   if(a.size()==2&&a[0]==L"--recover"){savedLanguage(fs::absolute(a[1]));HANDLE running=OpenMutexW(SYNCHRONIZE,FALSE,L"Local\\DesktopPet.SingleInstance");if(running){CloseHandle(running);throw std::runtime_error(tr(TextId::S256));}if(GetLastError()!=ERROR_FILE_NOT_FOUND)throw std::runtime_error(tr(TextId::S257));recovering=true;target=fs::absolute(a[1]);auto record=loadTransaction(target);auto self=sha256(readUpdateFile(executable()));auto updater=record["files"]["Updater.exe"];if(self!=updater["before"].str()&&self!=updater["after"].str())transactionError();rollback(target);closeProcess(launch(target/L"DesktopPet.exe",{L"--updated"}));return 0;}
-  if(a.size()!=8||a[0]!=L"--handoff")throw std::runtime_error(tr(TextId::S258));
+  const bool recoveryHandoff=a.size()==8&&a[0]==L"--recover-handoff";
+  if(a.size()!=8||(a[0]!=L"--handoff"&&!recoveryHandoff))throw std::runtime_error(tr(TextId::S258));
   auto number=[](const std::wstring&text){if(text.empty()||text.find_first_not_of(L"0123456789")!=std::wstring::npos)throw std::runtime_error(tr(TextId::S259));size_t n=0;auto value=std::stoull(text,&n);if(n!=text.size())throw std::runtime_error(tr(TextId::S259));return value;};
   auto pidValue=number(a[3]);if(!pidValue||pidValue>MAXDWORD)throw std::runtime_error(tr(TextId::S260));
   parent=reinterpret_cast<HANDLE>(uintptr_t(number(a[5])));accepted=reinterpret_cast<HANDLE>(uintptr_t(number(a[6])));cancelled=reinterpret_cast<HANDLE>(uintptr_t(number(a[7])));
   stage=fs::absolute(a[1]).lexically_normal();target=fs::absolute(a[2]).lexically_normal();UpdatePathLock targetGuard(target),stageGuard(stage);
-  if(fs::exists(target/journalName)||fs::exists(target/transactionBackup))transactionError();
+  if(!recoveryHandoff&&(fs::exists(target/journalName)||fs::exists(target/transactionBackup)))transactionError();
   // Validate while the caller is alive. An inherited process handle identifies
   // the same kernel object even after exit; never reopen/recheck by PID later.
   if(!validateUpdateParent(parent,DWORD(pidValue),number(a[4]),target/L"DesktopPet.exe"))throw std::runtime_error(tr(TextId::S261));
+  if(recoveryHandoff){
+   auto record=loadTransaction(target);auto ownHash=sha256(readUpdateFile(executable()));const auto&savedUpdater=record["files"]["Updater.exe"];
+   if(ownHash!=savedUpdater["before"].str()&&ownHash!=savedUpdater["after"].str())transactionError();
+   DWORD waited=waitForUpdateParent(parent,accepted,cancelled);
+   if(waited==WAIT_OBJECT_0)return 3;
+   if(waited!=WAIT_OBJECT_0+1)throw std::runtime_error(waited==WAIT_TIMEOUT?tr(TextId::S263):tr(TextId::S264));
+   parentExited=true;recovering=true;CloseHandle(parent);parent=nullptr;CloseHandle(accepted);accepted=nullptr;CloseHandle(cancelled);cancelled=nullptr;
+   HANDLE running=OpenMutexW(SYNCHRONIZE,FALSE,L"Local\\DesktopPet.SingleInstance");if(running){CloseHandle(running);throw std::runtime_error(tr(TextId::S256));}if(GetLastError()!=ERROR_FILE_NOT_FOUND)throw std::runtime_error(tr(TextId::S257));
+   rollback(target);closeProcess(launch(target/L"DesktopPet.exe",{L"--updated"}));return 0;
+  }
   auto info=verifyManifest(readUpdateFile(stage/L"update.json",65536),readUpdateFile(stage/L"update.sig",64));auto bytes=verifyPackage(stage,info);auto files=inspectZip(bytes);
   if(WaitForSingleObject(cancelled,0)!=WAIT_TIMEOUT)return 3;
-  if(!SetEvent(accepted))throw std::runtime_error(tr(TextId::S262));
-  HANDLE waiting[]={cancelled,parent};DWORD result=WaitForMultipleObjects(2,waiting,FALSE,90000);
+  DWORD result=waitForUpdateParent(parent,accepted,cancelled);
   if(result==WAIT_OBJECT_0)return 3;
   if(result!=WAIT_OBJECT_0+1)throw std::runtime_error(result==WAIT_TIMEOUT?tr(TextId::S263):tr(TextId::S264));
   parentExited=true;savedLanguage(target);CloseHandle(parent);parent=nullptr;CloseHandle(accepted);accepted=nullptr;CloseHandle(cancelled);cancelled=nullptr;

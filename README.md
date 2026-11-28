@@ -1,4 +1,4 @@
-# DesktopPet 1.5.4
+# DesktopPet 1.5.5
 
 Windows 11 x64 原生 Win32 桌面寵物。C++17、像素繪製、完全無聲，沒有帳號、遙測、廣告或常駐服務。除了可選的 GitHub 更新，不使用網路。開發者 Meow，© 2026 Meow。軟體與原創素材採 [MIT](LICENSE)；匯入第三方素材另依其授權，見 [元件與素材聲明](THIRD_PARTY_NOTICES.md)。
 
@@ -14,9 +14,9 @@ Windows 11 x64 原生 Win32 桌面寵物。C++17、像素繪製、完全無聲�
 
 ## 下載與執行
 
-從 [GitHub Releases](https://github.com/nyqvori1268/DesktopPet/releases) 優先下載 `DesktopPet_v{version}.zip`（例如 `DesktopPet_v1.5.4.zip`），完整解壓到可寫入的資料夾，執行同名根資料夾 `DesktopPet_v{version}/` 內的 `DesktopPet.exe`。`DesktopPet-windows-x64.zip` 是自動更新專用包，保留原本平坦的五檔結構；一般手動下載請選版本命名包。`SHA256SUMS.txt` 列出兩種 ZIP 的 SHA-256。不要只取出 EXE；保留 `Updater.exe` 與 `data/dialogue.json`。無需安裝或管理員權限，MSVC Runtime 靜態連結。
+從 [GitHub Releases](https://github.com/nyqvori1268/DesktopPet/releases) 優先下載 `DesktopPet_v{version}.zip`（例如 `DesktopPet_v1.5.5.zip`），完整解壓到可寫入的資料夾，執行同名根資料夾 `DesktopPet_v{version}/` 內的 `DesktopPet.exe`。`DesktopPet-windows-x64.zip` 是自動更新專用包，保留原本平坦的五檔結構；一般手動下載請選版本命名包。`SHA256SUMS.txt` 列出兩種 ZIP 的 SHA-256。不要只取出 EXE；保留 `Updater.exe` 與 `data/dialogue.json`。無需安裝或管理員權限，MSVC Runtime 靜態連結。
 
-**v1.5.4 開發交付。** 此修改包不含 Windows EXE，未建立 Tag 或發布 Release；本次已執行與待驗證項目見 [v1.5.4 驗證紀錄](docs/V154_TESTING.md)，正式編譯、簽署及雙 ZIP 打包沿用 [發布流程](docs/RELEASE.md)。
+**v1.5.5 開發交付。** 此修改包不含 Windows EXE，未建立 Tag 或發布 Release；本次已執行與待驗證項目見 [v1.5.5 驗證紀錄](docs/V155_TESTING.md)，正式編譯、簽署及雙 ZIP 打包沿用 [發布流程](docs/RELEASE.md)。
 
 ## 語言、對話與關於
 
@@ -168,3 +168,12 @@ DesktopPet does not intentionally collect telemetry, analytics, or personal info
 The application connects to GitHub to check for and download software updates. GitHub's privacy policy applies to these network requests.
 
 [GitHub Privacy Statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)
+
+
+## v1.5.5 穩定性修正
+
+未知設定 schema 會保留原檔與復原副本；可讀相容備份時仍可使用，但本次工作階段不保存變更，也不安裝更新，避免覆寫未知資料。請使用支援該設定版本的程式開啟，不要修改 schema 數字或刪除原檔。
+
+自動復原改用受限父程序 handle 握手，確認身分後等待真正退出；逾時或取消保留 DPJ3／備份。表單異常退出會清理視窗、回呼及字型並恢復 owner 狀態；集中編輯器捲動重用字型與說明度量。自訂 PNG／GIF 解碼提早釋放輸入副本，原有解碼器、限制及畫質不變。
+
+完整變更、已執行測試與 Windows 待驗收見 [V155_TESTING.md](docs/V155_TESTING.md)。本次開發增量不是正式自動更新包；正式下載仍使用版本命名 ZIP。

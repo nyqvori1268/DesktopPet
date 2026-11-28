@@ -41,7 +41,7 @@ int main(){try{
  check(classifyTrustCommit("1.4.0",std::string(64,'a'),"1.3.0","1.4.0",std::string(64,'f'))==TrustCommit::Conflict);
  check(classifyTrustCommit("1.5.0",std::string(64,'f'),"1.3.0","1.4.0",std::string(64,'f'))==TrustCommit::Conflict);
  // Terminal committed cleanup cannot silently roll back if the trust receipt is missing.
- Disk terminal;terminal.persisted=journal("committed");rejected=false;try{auto j=terminal.persisted;recoverTransaction(j,terminal);}catch(...){rejected=true;}check(rejected&&terminal.mutations==0);
+ Disk terminal;terminal.persisted=journal("committed");rejected=false;try{auto record=terminal.persisted;recoverTransaction(record,terminal);}catch(...){rejected=true;}check(rejected&&terminal.mutations==0);
  std::cout<<"PASS: "<<checks<<" security checks; durable phase/receipt, interruption at every recovery I/O, idempotent rollback/cleanup, corrupt backup and foreign-file refusal\n";
  return 0;
  }catch(const std::exception&e){std::cerr<<"FAIL: "<<e.what()<<" after "<<checks<<"\n";return 1;}}

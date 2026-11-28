@@ -1,5 +1,6 @@
 #pragma once
 #include "sprite.h"
+#include "i18n.h"
 #include <string>
 #include <vector>
 #include <stdexcept>
@@ -60,7 +61,7 @@ struct ImageClip{
  }
 };
 inline ImageClip trimClip(ImageClip original){
- original.findCrop();const auto crop=original.crop;const int side=std::min(256,int(std::sqrt((2.*1024*1024)/(4.*original.frames.size()))));
+ original.findCrop();const auto crop=original.crop;const int side=std::min(256,int(std::sqrt((2.*1024*1024)/(4.*static_cast<double>(original.frames.size())))));
  double ratio=std::min(1.,double(side)/std::max(crop.w,crop.h));ImageClip out;out.width=std::max(1,int(crop.w*ratio));out.height=std::max(1,int(crop.h*ratio));out.crop={0,0,out.width,out.height};out.frames.reserve(original.frames.size());
  for(size_t index=0;index<original.frames.size();++index){ImageFrame frame;frame.delay=original.frames[index].delay;frame.pixels.resize(size_t(out.width)*out.height);
   for(int y=0;y<out.height;++y)for(int x=0;x<out.width;++x)frame.pixels[size_t(y)*out.width+x]=original.sample(index,crop.x+(x+.5)*crop.w/out.width-.5,crop.y+(y+.5)*crop.h/out.height-.5);

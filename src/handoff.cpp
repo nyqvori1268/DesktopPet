@@ -21,13 +21,15 @@ PROCESS_INFORMATION launchInherited(const fs::path&exe,const std::vector<std::ws
  BOOL ok=UpdateProcThreadAttribute(list,0,PROC_THREAD_ATTRIBUTE_HANDLE_LIST,const_cast<HANDLE*>(handles.data()),handles.size()*sizeof(HANDLE),nullptr,nullptr)&&CreateProcessW(exe.c_str(),command.data(),nullptr,nullptr,TRUE,EXTENDED_STARTUPINFO_PRESENT,nullptr,exe.parent_path().c_str(),&startup.StartupInfo,&pi);
  DeleteProcThreadAttributeList(list);if(!ok)throw std::runtime_error(tr(TextId::S024));return pi;
 }
+DWORD waitForUpdateParent(HANDLE parent,HANDLE ready,HANDLE cancel,DWORD timeout){if(!SetEvent(ready))throw std::runtime_error(tr(TextId::S262));HANDLE handles[]={cancel,parent};return WaitForMultipleObjects(2,handles,FALSE,timeout);}
+bool UpdateHandoff::waitReady(DWORD timeout)const{if(!pending())return false;HANDLE handles[]={child.hProcess,ready};return WaitForMultipleObjects(2,handles,FALSE,timeout)==WAIT_OBJECT_0+1;}
 void UpdateHandoff::close(){if(child.hThread)CloseHandle(child.hThread);if(child.hProcess)CloseHandle(child.hProcess);if(ready)CloseHandle(ready);if(abort)CloseHandle(abort);child={};ready=abort=nullptr;}
-void UpdateHandoff::start(const fs::path&updater,const fs::path&stage,const fs::path&target){
+void UpdateHandoff::start(const fs::path&updater,const fs::path&stage,const fs::path&target,bool recovery){
  if(pending())throw std::runtime_error(tr(TextId::S025));committed=false;
  SECURITY_ATTRIBUTES attributes{sizeof(attributes),nullptr,TRUE};HANDLE parent=nullptr;
  ready=CreateEventW(&attributes,TRUE,FALSE,nullptr);abort=CreateEventW(&attributes,TRUE,FALSE,nullptr);
  if(!ready||!abort||!DuplicateHandle(GetCurrentProcess(),GetCurrentProcess(),GetCurrentProcess(),&parent,SYNCHRONIZE|PROCESS_QUERY_LIMITED_INFORMATION,TRUE,0)){close();throw std::runtime_error(tr(TextId::S026));}
- try{child=launchInherited(updater,{L"--handoff",stage.wstring(),target.wstring(),std::to_wstring(GetCurrentProcessId()),std::to_wstring(processCreation(parent)),std::to_wstring(reinterpret_cast<uintptr_t>(parent)),std::to_wstring(reinterpret_cast<uintptr_t>(ready)),std::to_wstring(reinterpret_cast<uintptr_t>(abort)),L"--language",wide(languageCode(uiLanguage()))},{parent,ready,abort});CloseHandle(parent);began=GetTickCount64();}catch(...){CloseHandle(parent);close();throw;}
+ try{child=launchInherited(updater,{recovery?L"--recover-handoff":L"--handoff",stage.wstring(),target.wstring(),std::to_wstring(GetCurrentProcessId()),std::to_wstring(processCreation(parent)),std::to_wstring(reinterpret_cast<uintptr_t>(parent)),std::to_wstring(reinterpret_cast<uintptr_t>(ready)),std::to_wstring(reinterpret_cast<uintptr_t>(abort)),L"--language",wide(languageCode(uiLanguage()))},{parent,ready,abort});CloseHandle(parent);began=GetTickCount64();}catch(...){CloseHandle(parent);close();throw;}
 }
 int UpdateHandoff::poll()const{if(!pending())return -1;if(WaitForSingleObject(child.hProcess,0)!=WAIT_TIMEOUT)return -1;if(WaitForSingleObject(ready,0)==WAIT_OBJECT_0)return 1;return GetTickCount64()-began>=60000?-2:0;}
 }

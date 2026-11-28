@@ -11,6 +11,8 @@ ImageClip decodeCustom(const fs::path&file){
  auto bytes=readBytes(file,8*1024*1024);auto header=inspectImage(bytes);
  HGLOBAL global=GlobalAlloc(GMEM_MOVEABLE,bytes.size());if(!global)throw std::runtime_error(tr(TextId::S007));
  void*locked=GlobalLock(global);if(!locked){GlobalFree(global);throw std::runtime_error(tr(TextId::S007));}memcpy(locked,bytes.data(),bytes.size());GlobalUnlock(global);
+ // FromStream depends on HGLOBAL/IStream, not this redundant input vector.
+ std::vector<unsigned char>().swap(bytes);
  IStream*raw=nullptr;if(FAILED(CreateStreamOnHGlobal(global,TRUE,&raw))){GlobalFree(global);throw std::runtime_error(tr(TextId::S008));}
  struct Release{void operator()(IStream*p)const{if(p)p->Release();}};std::unique_ptr<IStream,Release>stream(raw);
  std::unique_ptr<Gdiplus::Image> image(Gdiplus::Image::FromStream(raw,FALSE));
