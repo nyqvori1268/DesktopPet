@@ -1,0 +1,4 @@
+
+# Preserve exact bytes for asset/data SHA-256 baselines.
+assets/** -text
+data/dialogue.json -text
