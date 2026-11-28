@@ -1,9 +1,6 @@
 #include "core.h"
-#include "update_logic.h"
-#include "trust_logic.h"
 #include "sprite.h"
 #include "ocean.h"
-#include "zip.h"
 #include <iostream>
 #include <set>
 #include <random>
@@ -17,9 +14,6 @@ using namespace pet;
 static int checks=0;
 static void check(bool ok,const char*name){++checks;if(!ok)throw std::runtime_error(name);}
 static void rejects(const std::function<void()>&f,const char*name){bool rejected=false;try{f();}catch(...){rejected=true;}check(rejected,name);}
-static void p16(std::vector<unsigned char>&b,unsigned v){b.push_back(v&255);b.push_back((v>>8)&255);}
-static void p32(std::vector<unsigned char>&b,uint32_t v){p16(b,v&65535);p16(b,v>>16);}
-static std::vector<unsigned char> zip(const std::vector<std::string>&names){std::vector<unsigned char>b,cd;for(auto&name:names){auto offset=b.size();std::string data="pet: "+name;auto crc=crc32(reinterpret_cast<const unsigned char*>(data.data()),data.size());p32(b,0x04034b50);p16(b,20);p16(b,0);p16(b,0);p32(b,0);p32(b,crc);p32(b,uint32_t(data.size()));p32(b,uint32_t(data.size()));p16(b,unsigned(name.size()));p16(b,0);b.insert(b.end(),name.begin(),name.end());b.insert(b.end(),data.begin(),data.end());p32(cd,0x02014b50);p16(cd,20);p16(cd,20);p16(cd,0);p16(cd,0);p32(cd,0);p32(cd,crc);p32(cd,uint32_t(data.size()));p32(cd,uint32_t(data.size()));p16(cd,unsigned(name.size()));p16(cd,0);p16(cd,0);p16(cd,0);p16(cd,0);p32(cd,0);p32(cd,uint32_t(offset));cd.insert(cd.end(),name.begin(),name.end());}auto offset=b.size();b.insert(b.end(),cd.begin(),cd.end());p32(b,0x06054b50);p16(b,0);p16(b,0);p16(b,unsigned(names.size()));p16(b,unsigned(names.size()));p32(b,uint32_t(cd.size()));p32(b,uint32_t(offset));p16(b,0);return b;}
 // All clocks below are simulated seconds; no sleeps or real-time waits.
 static void timerRegressions(){
  for(auto mode:{Mode::Countdown,Mode::Interval,Mode::Alarm}){
@@ -87,7 +81,7 @@ static void timerRegressions(){
  legacy["mode"]=int(Mode::Alarm);migrated=Timer{};migrated.load(legacy,true);check(migrated.interval==604800,"alarm configuration limit unchanged");
 }
 static std::vector<unsigned char> fixture(const std::string&name){
- std::ifstream file(std::filesystem::u8path(PET_TEST_FIXTURES)/name,std::ios::binary);
+ std::ifstream file(std::filesystem::path(std::u8string(reinterpret_cast<const char8_t*>(PET_TEST_FIXTURES)))/name,std::ios::binary);
  if(!file)throw std::runtime_error("Missing image test fixture");
  return {std::istreambuf_iterator<char>(file),std::istreambuf_iterator<char>()};
 }
@@ -130,30 +124,10 @@ static void v111Regressions(){
  check(!c.selectCustom(3)&&!c.selectCustom(-1)&&!c.selectCustom(0)&&!c.selectBuiltin(2),"invalid or empty selection rejected");
  for(int pet:{0,1,3,4}){check(c.selectBuiltin(pet,4)&&c.pet==pet&&c.timer.json().dump()==timer,"all builtin species preserve running timer");}
  auto malformed=json;malformed["activeCustom"]=99;restored.load(malformed,true);check(restored.activeCustom==2,"active profile clamped");
- std::string notes="# 更新紀錄\n## 1.1.10\n不屬於本版\n## 1.1.1（未發布）\n- **修正更新**\n- [說明](https://example.com)\n### 寵物\n新增熊貓\n## 1.1.0\n舊版文字\n";
- auto text=readableNotes(notes,"1.1.1");check(text.find("修正更新")!=std::string::npos&&text.find("新增熊貓")!=std::string::npos&&text.find("舊版文字")==std::string::npos&&text.find("不屬於本版")==std::string::npos&&text.find("未發布")==std::string::npos&&text.find("**")==std::string::npos,"only current release plain text displayed");
- check(text.find("說明（https://example.com）")!=std::string::npos,"markdown links remain readable");check(versionNotes(notes,"1.0.9").find("未提供")!=std::string::npos,"missing release does not show unrelated versions");check(readableNotes("- 新功能","1.1.1").find("新功能")!=std::string::npos,"already isolated notes supported");
- check(parentDecision(false,true,false)==ParentDecision::Reject,"exited unrelated PID never accepted");check(parentDecision(true,false,false)==ParentDecision::Wait,"verified live parent must exit normally");check(parentDecision(true,true,true)==ParentDecision::Exited,"already exited verified handle wins over timeout");check(parentDecision(true,false,true)==ParentDecision::Timeout,"timeout never permits replacement");
  Sprite image;std::set<uint32_t> identities;for(int pet:{0,1,3,4})for(int coat=0;coat<(pet==4?1:5);++coat){image.make(pet,coat,Action::Idle,0);identities.insert(crc32(reinterpret_cast<unsigned char*>(image.pixels.data()),image.pixels.size()*4));if(pet<3)continue;for(int a=0;a<=int(Action::Remind);++a){image.make(pet,coat,Action(a),1.3);int visible=0;for(auto color:image.pixels){check(!color||(color>>24)==255,"new species alpha");visible+=bool(color);}check(visible>200&&visible<1800,"new species visible in 48px canvas");}}
  check(identities.size()==16,"six new and ten existing appearances are distinct");image.make(3,3,Action::Idle,0);check(std::count(image.pixels.begin(),image.pixels.end(),0xffe7a079)>0,"cockatiel orange cheeks");image.make(4,0,Action::Happy,0);check(std::count(image.pixels.begin(),image.pixels.end(),0xff98b77d)>0,"panda bamboo pose");
 }
-static void trustRegressions(){
- const std::string primary(128,'a'),backup(128,'b'),rotated(128,'c'),nextBackup(128,'d');TrustState old;old.primary=primary;old.backup=backup;old.highest="1.1.1";
- auto verifier=[&](const std::string&,const std::vector<unsigned char>&sig,const std::string&key){return sig.size()==64&&sig[0]==0xbb&&key==backup;};
- Json policy;policy["schema"]=1;policy["epoch"]=1;policy["primary"]=rotated;policy["backup"]=backup;policy["minimumVersion"]="1.1.1";policy["revoked"]=Json::Array{};Json envelope;envelope["payload"]=policy.dump();envelope["signature"]=std::string(128,'b');
- auto state=applyPolicy(old,envelope,verifier);check(state.accepts(rotated)&&state.accepts(backup)&&!state.accepts(primary),"authorized primary rotation and revocation");check(!state.permits("1.1.0")&&state.permits("1.1.1"),"trust version floor");state.highest="1.2.0";check(!state.permits("1.1.9")&&state.permits("1.2.0"),"highest installed version prevents downgrade");
- auto bad=envelope;bad["signature"]=std::string(128,'a');rejects([&]{applyPolicy(old,bad,verifier);},"primary alone cannot rotate an offline-backup-protected ring");
- rejects([&]{applyPolicy(state,envelope,verifier);},"old policy epoch cannot replay");
- auto changed=policy;changed["epoch"]=2;bad["payload"]=changed.dump();bad["signature"]=std::string(128,'b');rejects([&]{applyPolicy(old,bad,verifier);},"policy cannot skip epochs");
- changed=policy;changed["epoch"]=2;changed["primary"]=primary;bad["payload"]=changed.dump();rejects([&]{applyPolicy(state,bad,verifier);},"revoked key cannot be reintroduced");
- changed["primary"]=rotated;changed["minimumVersion"]="1.0.0";bad["payload"]=changed.dump();rejects([&]{applyPolicy(state,bad,verifier);},"policy floor cannot decrease");
- changed=policy;changed["epoch"]=2;changed["backup"]=nextBackup;bad["payload"]=changed.dump();auto backupRotated=applyPolicy(state,bad,verifier);check(backupRotated.accepts(nextBackup)&&!backupRotated.accepts(backup),"old offline authority can rotate and revoke itself");
- Json chain=Json::Array{envelope},extended=Json::Array{envelope,bad};check(chainExtends(chain,extended)&&!chainExtends(extended,chain),"trust chain is append only");auto rewritten=chain;rewritten=Json::Array{bad};check(!chainExtends(chain,rewritten),"existing policy prefix cannot be rewritten");
- TrustState single;single.primary=primary;auto bootstrap=[&](const std::string&,const std::vector<unsigned char>&sig,const std::string&key){return sig.size()==64&&key==primary;};check(applyPolicy(single,envelope,bootstrap).backup==backup,"single-key root can explicitly authorize first backup");
- rejects([&]{applyPolicy(single,envelope,verifier);},"unknown backup cannot bootstrap itself");
- check(old.accepts(primary)&&old.accepts(backup),"legacy main and emergency backup signatures both trusted");
- rejects([]{publicPoint("unknown");},"invalid point encoding rejected");bad=envelope;bad["signature"]="00";rejects([&]{applyPolicy(old,bad,verifier);},"truncated policy signature rejected");
-}
+
 static void v120Regressions(){
  std::set<std::string> ids;
  for(const auto&entry:translations){check(ids.insert(entry.id).second,"unique translation ID");for(int lang=0;lang<3;++lang){check(std::string(entry.value[size_t(lang)]).size()>0,"translation complete");Json text=std::string(entry.value[size_t(lang)]);check(Json::parse(text.dump()).str()==text.str(),"translation valid Unicode");for(int arg=0;arg<5;++arg){auto token="{"+std::to_string(arg)+"}";check((std::string(entry.value[0]).find(token)!=std::string::npos)==(std::string(entry.value[size_t(lang)]).find(token)!=std::string::npos),"translation placeholders consistent");}}}
@@ -195,7 +169,7 @@ static void v130Regressions(){
  check(!oceanSpecies(2)&&oceanAppearance(3,0)==-1&&!c.selectBuiltin(2),"existing custom profile ID remains reserved");
 }
 int main(){try{
- v130Regressions();v120Regressions();trustRegressions();v111Regressions();imageRegressions();timerRegressions();
+ v130Regressions();v120Regressions();v111Regressions();imageRegressions();timerRegressions();
  auto j=Json::parse("{\"text\":\"繁體中文\\n\\uD83D\\uDC31\",\"n\":-1.25e2,\"b\":true,\"a\":[null,2]}");check(j["n"].num()==-125,"json number");check(Json::parse(j.dump()).dump()==j.dump(),"json roundtrip");check(j["missing"].str("fallback")=="fallback","missing default");
  for(auto s:{"", "01","1.","1e", "NaN","1e999", "[1,]", "{\"a\":1,\"a\":2}","\"\\uD800\"", "true false", "\"x\n\""})rejects([&]{Json::parse(s);},"strict JSON rejection");
  rejects([]{Json::parse(std::string(40,'[')+std::string(40,']'));},"JSON nesting bound");rejects([]{Json::parse(std::string(1024*1024+1,' '));},"JSON size bound");
@@ -204,7 +178,6 @@ int main(){try{
  Timer t;t.interval=60;t.start(1000);check(!t.tick(1059),"countdown before deadline");check(t.tick(1060)&&t.pending&&t.due==0,"countdown at deadline");check(!t.tick(2000)&&!t.running,"single task completes and stops");t.acknowledge();check(!t.pending,"acknowledge");t.start(1000);t.pause(1020);check(!t.tick(9999)&&t.remaining==40,"pause");t.resume(2000);check(t.due==2040&&t.tick(2040),"resume");t.defer(2040,5);check(!t.tick(2339)&&t.tick(2340),"snooze countdown");
  t.mode=Mode::Interval;t.interval=1800;t.start(1000);check(t.tick(10000)&&t.due==11800,"sleep catchup retains phase");check(!t.tick(10001),"no catchup storm");auto phase=t.due;t.defer(10001,5);check(t.tick(10301)&&t.due==phase,"snooze preserves interval");t.stop();check(!t.running&&!t.pending&&!t.snooze,"stop clears state");
  auto base=local(now());base.tm_hour=8;base.tm_min=0;base.tm_sec=0;base.tm_isdst=-1;auto morning=Seconds(std::mktime(&base));t.mode=Mode::Alarm;t.alarmHour=9;t.alarmMinute=30;t.repeat=0;t.start(morning);check(local(t.due).tm_hour==9&&local(t.due).tm_min==30&&t.due>morning,"local one-shot alarm");check(t.tick(t.due)&&!t.due,"single alarm only once");t.repeat=1;t.start(morning);auto first=t.due;check(t.tick(first+3*86400)&&t.due>first+3*86400,"daily sleep correction");t.repeat=2;t.weekdays=1<<1;t.start(morning);check(local(t.due).tm_wday==1,"specified weekday");
- check(Version::parse("v1.2.3").has_value(),"release tag");check(*Version::parse("1.9.9")<*Version::parse("1.10.0"),"numeric semver");for(auto s:{"1.0.0-beta","1.0.0+meta","01.0.0","1.0","1.0.0.1","-1.0.0","1.0.1000001"})check(!Version::parse(s),"reject non-stable version");
  Sprite sp;std::set<uint32_t> identities;for(int pet=0;pet<2;++pet)for(int coat=0;coat<5;++coat){sp.make(pet,coat,Action::Idle,0);identities.insert(crc32(reinterpret_cast<unsigned char*>(sp.pixels.data()),sp.pixels.size()*4));for(int a=0;a<=int(Action::Remind);++a){sp.make(pet,coat,Action(a),1.3);int opaque=0;for(auto p:sp.pixels){check(p==0||(p>>24)==255,"sprite alpha");if(p)++opaque;}check(opaque>200&&opaque<1800,"visible pixel sprite");}}check(identities.size()==10,"ten distinct coats");sp.make(0,0,Action::Idle,0);auto cat=sp.pixels;sp.make(1,0,Action::Idle,0);int silhouettes=0;for(size_t i=0;i<cat.size();++i)if(bool(cat[i])!=bool(sp.pixels[i]))++silhouettes;check(silhouettes>15,"different silhouettes");Spring spring;spring.drag(120,-90);for(int i=0;i<500;++i)spring.step(.016);check(!spring.moving()&&std::abs(spring.x-1)<.001,"spring settles");
- std::vector<std::string> names={"DesktopPet.exe","Updater.exe","data/dialogue.json","README.md","CHANGELOG.md"};auto b=zip(names);check(inspectZip(b).size()==5,"safe ZIP");auto corrupt=b;corrupt[50]^=1;rejects([&]{inspectZip(corrupt);},"ZIP corruption");for(auto path:{"../config.json","C:/evil.exe","data/../../evil","config.json","Data/dialogue.json","data\\dialogue.json","//server/file","data/dialogue.json:evil"}){auto n=names;n[2]=path;rejects([&]{inspectZip(zip(n));},"unsafe ZIP path");}auto duplicate=names;duplicate[1]=duplicate[0];rejects([&]{inspectZip(zip(duplicate));},"duplicate ZIP");for(size_t n=0;n<b.size();++n){auto cut=std::vector<unsigned char>(b.begin(),b.begin()+n);rejects([&]{inspectZip(cut);},"ZIP truncation");}auto symlink=b;size_t cd=0;for(size_t n=0;n+4<b.size();++n)if(b[n]==0x50&&b[n+1]==0x4b&&b[n+2]==1&&b[n+3]==2){cd=n;break;}symlink[cd+41]=0xa0;rejects([&]{inspectZip(symlink);},"ZIP symlink");std::mt19937 rng(7);for(int i=0;i<2000;++i){std::string input;for(unsigned n=static_cast<unsigned>(rng()%90);n;--n)input+=char(rng()%128);try{Json::parse(input);}catch(const std::runtime_error&){} }for(int i=0;i<2000;++i){auto mutated=b;mutated[rng()%mutated.size()]^=static_cast<unsigned char>(1u<<(rng()%8));try{inspectZip(mutated);}catch(const std::runtime_error&){} }check(crc32(reinterpret_cast<const unsigned char*>("123456789"),9)==0xcbf43926,"CRC vector");std::cout<<"PASS: "<<checks<<" checks; JSON/config/timers/alarm/semver/sprites/spring/ZIP\n";return 0;
+ std::mt19937 rng(7);for(int i=0;i<2000;++i){std::string input;for(unsigned n=static_cast<unsigned>(rng()%90);n;--n)input+=char(rng()%128);try{Json::parse(input);}catch(const std::runtime_error&){} }check(crc32(reinterpret_cast<const unsigned char*>("123456789"),9)==0xcbf43926,"CRC vector");std::cout<<"PASS: "<<checks<<" checks; JSON/config/timers/alarm/sprites/spring\n";return 0;
  }catch(const std::exception&e){std::cerr<<"FAIL: "<<e.what()<<" after "<<checks<<" checks\n";return 1;}}

@@ -1,3 +1,5 @@
+> 歷史紀錄：適用文中所列舊版，原始結果未改寫。1.6.0 Store Edition 的現況、移除測試與待驗證項目請見 [STORE_TESTING.md](STORE_TESTING.md)；歷史更新器步驟不可用於商店版。
+
 # 驗證紀錄與 Windows 驗收
 
 環境：2026-11-25，Linux x64，GCC 14.2.0。沒有 CMake、MSVC、Windows SDK、Windows GUI 或 PowerShell。本次沒有建立／執行 Windows EXE，也沒有執行 GitHub Actions。以下將已執行結果與待執行項目分開記錄。

@@ -14,7 +14,8 @@ with tempfile.TemporaryDirectory() as directory:
 workflow=(root/'.github/workflows/build.yml').read_text()
 for uses in re.findall(r'uses:\s*([^\s#]+)',workflow):assert re.fullmatch(r'actions/[a-z-]+@[a-f0-9]{40}',uses),uses
 assert 'persist-credentials: false' in workflow
-assert 'artifact-ids:' in workflow and '--source-digest $env:GITHUB_SHA' in workflow and '--verify-tag' in workflow
-assert 'pull_request_target:' not in workflow
-assert '$object.sha -cne $env:GITHUB_SHA' in workflow
+assert 'attest-build-provenance@' in workflow and 'dist/*.msix' in workflow
+assert 'pull_request_target:' not in workflow and 'contents: write' not in workflow
+assert 'gh release' not in workflow and 'secrets.' not in workflow
+assert 'Test-PE.ps1' in workflow and 'Get-FileHash' in workflow
 print('PASS: sensitive-material scanner positive/negative/ZIP redaction and workflow pin/provenance gates')

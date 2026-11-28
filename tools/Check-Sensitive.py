@@ -28,7 +28,7 @@ if __name__=='__main__':
     root=Path(__file__).resolve().parent.parent
     if len(sys.argv)>1:paths=[Path(p) for p in sys.argv[1:]]
     else:
-        result=subprocess.run(['git','ls-files','-z'],cwd=root,capture_output=True)
+        result=subprocess.run(['git','ls-files','--cached','--others','--exclude-standard','-z'],cwd=root,capture_output=True)
         if not result.returncode:paths=[root/p for p in result.stdout.decode().split('\0') if p and (root/p).is_file()]
         else:
             ignored={'build-local','dist','local-only','custom-pets','.git','.vs','__pycache__'}

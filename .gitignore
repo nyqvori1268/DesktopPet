@@ -21,3 +21,11 @@ update-trust.*
 *.der
 .env
 .env.*
+
+# Locally built MSIX artifacts, never source inputs.
+*.msix
+*.msixbundle
+*.appx
+*.appxbundle
+__pycache__/
+*.pyc

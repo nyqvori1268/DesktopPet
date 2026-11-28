@@ -1,5 +1,15 @@
 # 更新紀錄
 
+## 1.6.0 — Microsoft Store Edition
+
+- 正式發行改採 Microsoft Store／MSIX；產品仍為商店草稿，尚未宣稱上架或認證通過。
+- 移除自建 Updater、GitHub 更新下載、更新 ZIP／ECDSA／DPAPI 交易及 Portable 發布工具；歷史 Release／Tag 與金鑰不變。
+- 「在 Microsoft Store 中查看」、關於視窗商店及隱私連結，僅由使用者點擊開啟。
+- ApplicationData LocalFolder 儲存、來源只讀的舊資料遷移、原子發布及 schema 防覆寫；StartupTask 取代 HKCU Run。
+- 保留 22 款寵物、三組自訂素材、三語台詞、獨立名稱、14 px 無陰影名牌、並行計時、視窗資源優化、置頂／選單及其他既有互動。既有動畫未修改。
+- 增加正式身分、內容白名單、資料遷移及無舊更新入口測試，CI 改為 MSIX Artifact／provenance；新增三語隱私政策與人工上傳文件。
+
+
 ## 1.5.5
 
 - 修正未知設定 schema 被預設值覆寫：區分成功／損壞／不存在／不支援，相容備份可讀，未知原檔與 recovery 保持不變；共用保存入口及更新前保存一併保護，提供三語提示。

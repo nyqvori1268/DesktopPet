@@ -1,3 +1,5 @@
+> 歷史紀錄：適用文中所列舊版，原始結果未改寫。1.6.0 Store Edition 的現況、移除測試與待驗證項目請見 [STORE_TESTING.md](STORE_TESTING.md)；歷史更新器步驟不可用於商店版。
+
 # 更新金鑰備援、輪替與事故處理（v1.1.1）
 
 本次沒有生成、替換或讀取任何正式私鑰；原 `DESKTOPPET_PUBLIC_KEY`／`UPDATE_SIGNING_KEY` 保留。新增功能不代表已替你配置備援金鑰。

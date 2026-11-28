@@ -1,47 +1,29 @@
-#include "transaction_logic.h"
+#include "migration_logic.h"
 #include <iostream>
-#include <map>
 using namespace pet;
 static int checks=0;
-static void check(bool value){++checks;if(!value)throw std::runtime_error("security regression");}
-static Json journal(std::string phase){Json j;j["schema"]=2;j["phase"]=phase;j["oldVersion"]="1.3.0";j["version"]="1.4.0";j["target"]="c:/test";j["receipt"]=std::string(64,'f');j["manifest"]="signed bytes";j["signature"]=std::string(128,'0');for(auto name:transactionFiles){j["files"][name]["existed"]=true;j["files"][name]["before"]=std::string(64,'a');j["files"][name]["after"]=std::string(64,'b');}return j;}
-struct PowerCut{};
+static void check(bool value){++checks;if(!value)throw std::runtime_error("migration security regression");}
 struct Disk{
- Json persisted;std::map<std::string,std::string>target,backup;TrustCommit receipt=TrustCommit::Before;int step=0,cut=-1,mutations=0;
- void checkpoint(){if(++step==cut)throw PowerCut{};}
- TrustCommit trust(const Json&){return receipt;}
- void save(const Json&j){persisted=j;checkpoint();}
- void verifyCurrent(const Json&j,bool next){for(auto name:transactionFiles){if(target[name]!=j["files"][name][next?"after":"before"].str())transactionError();}checkpoint();}
- void verifyBackups(const Json&j){for(auto name:transactionFiles)if(backup[name]!=j["files"][name]["before"].str())transactionError();checkpoint();}
- void verifyReplaceable(const Json&j){for(auto name:transactionFiles)if(!target[name].empty()&&target[name]!=j["files"][name]["before"].str()&&target[name]!=j["files"][name]["after"].str())transactionError();checkpoint();}
- void restore(const Json&j,const char*name){target[name]=j["files"][name]["before"].str();++mutations;checkpoint();}
- void cleanup(const Json&){for(auto name:transactionFiles){backup.erase(name);checkpoint();}persisted=Json{};checkpoint();}
+ bool present=false,busy=false,published=false,staged=false,aborted=false,changed=false;int step=0,fail=0;std::string original;Json document;Config imported;
+ Disk(){Config c;c.rename("名🐾");c.enableTimerModes();c.timers.at(Mode::Interval).interval=1800;c.timers.at(Mode::Interval).start(1000);c.profiles[1].files["idle"]=std::string(64,'a')+".gif";document=c.json();original=document.dump();}
+ void point(){if(++step==fail)throw std::runtime_error("power loss / IO failure");}
+ bool exists(){return present;}bool lockSource(){return !busy;}
+ Json readConfig(){point();return document;}
+ void begin(){point();staged=true;}
+ void copyAsset(const std::string&){point();}
+ void writeConfig(const std::string&text){point();check(imported.load(Json::parse(text),true)==ConfigLoadStatus::Success);}
+ void verifySource(){point();if(changed)throw std::runtime_error("source changed");}
+ void commit(){point();published=true;staged=false;}
+ void abort(){aborted=true;staged=false;}
 };
 int main(){try{
- // Every replacement prefix models an abrupt process/OS loss after that atomic write.
- for(auto phase:{"backing","prepared","installed","committing","committed","rolledback"})for(int replaced=0;replaced<=5;++replaced)for(bool committed:{false,true}){
-  if(std::string(phase)=="backing"&&replaced)continue;
-  if((std::string(phase)=="committed")&&!committed)continue;
-  if((std::string(phase)=="rolledback")&&(replaced||committed))continue;
-  if(committed&&replaced!=5)continue;
-  Disk start;start.persisted=journal(phase);start.receipt=committed?TrustCommit::Exact:TrustCommit::Before;
-  for(size_t i=0;i<5;++i){auto name=transactionFiles[i];start.target[name]=std::string(64,int(i)<replaced?'b':'a');if(std::string(phase)!="backing"||i<2)start.backup[name]=std::string(64,'a');}
-  // Cut recovery after EACH durable operation, including each rollback and cleanup deletion.
-  for(int fault=0;fault<24;++fault){Disk disk=start;disk.cut=fault;auto working=disk.persisted;try{recoverTransaction(working,disk);}catch(const PowerCut&){}disk.cut=-1;
-   if(!disk.persisted.str().empty()||disk.persisted.object()){auto durable=disk.persisted;recoverTransaction(durable,disk);}
-   check(!disk.persisted.object());for(auto name:transactionFiles)check(disk.target[name]==std::string(64,committed?'b':'a'));check(disk.backup.empty());if(committed)check(disk.mutations==0);
-  }
- }
- // All preflight checks run before rollback mutation, and conflicts never roll back trust.
- for(int scenario=0;scenario<4;++scenario){Disk disk;disk.persisted=journal("committing");for(auto name:transactionFiles){disk.target[name]=std::string(64,'b');disk.backup[name]=std::string(64,'a');}if(scenario==0)disk.backup["CHANGELOG.md"]="corrupt";if(scenario==1)disk.target["CHANGELOG.md"]="foreign";if(scenario==2)disk.receipt=TrustCommit::Conflict;if(scenario==3)disk.persisted["files"]["README.md"]["existed"]=Json{};bool rejected=false;auto before=disk.target;try{auto j=disk.persisted;recoverTransaction(j,disk);}catch(...){rejected=true;}check(rejected&&before==disk.target&&disk.mutations==0&&disk.persisted.object());}
- for(auto bad:{"", "unknown","../prepared"}){auto j=journal(bad);bool failed=false;try{validateTransaction(j);}catch(...){failed=true;}check(failed);}
- auto j=journal("installed");j["files"]["../config.json"]=j["files"]["README.md"];bool rejected=false;try{validateTransaction(j);}catch(...){rejected=true;}check(rejected);
- check(classifyTrustCommit("1.3.0","","1.3.0","1.4.0",std::string(64,'f'))==TrustCommit::Before);
- check(classifyTrustCommit("1.4.0",std::string(64,'f'),"1.3.0","1.4.0",std::string(64,'f'))==TrustCommit::Exact);
- check(classifyTrustCommit("1.4.0",std::string(64,'a'),"1.3.0","1.4.0",std::string(64,'f'))==TrustCommit::Conflict);
- check(classifyTrustCommit("1.5.0",std::string(64,'f'),"1.3.0","1.4.0",std::string(64,'f'))==TrustCommit::Conflict);
- // Terminal committed cleanup cannot silently roll back if the trust receipt is missing.
- Disk terminal;terminal.persisted=journal("committed");rejected=false;try{auto record=terminal.persisted;recoverTransaction(record,terminal);}catch(...){rejected=true;}check(rejected&&terminal.mutations==0);
- std::cout<<"PASS: "<<checks<<" security checks; durable phase/receipt, interruption at every recovery I/O, idempotent rollback/cleanup, corrupt backup and foreign-file refusal\n";
- return 0;
- }catch(const std::exception&e){std::cerr<<"FAIL: "<<e.what()<<" after "<<checks<<"\n";return 1;}}
+ for(int cut=0;cut<10;++cut){Disk d;d.fail=cut;auto result=importProfile(d);check(d.document.dump()==d.original);check(!d.staged);if(result==MigrationResult::Imported){check(d.published&&d.imported.name=="名🐾"&&!d.imported.startup);check(d.imported.timers.at(Mode::Interval).running);}else check(!d.published);}
+ Disk existing;existing.present=true;check(importProfile(existing)==MigrationResult::Exists&&existing.step==0);
+ Disk busy;busy.busy=true;check(importProfile(busy)==MigrationResult::Busy&&busy.step==0);
+ for(int schema:{0,2,99}){Disk d;d.document["schema"]=schema;auto bytes=d.document.dump();check(importProfile(d)==MigrationResult::Unsupported);check(d.document.dump()==bytes&&!d.staged&&!d.published);}
+ Disk corrupt;corrupt.document=Json{};check(importProfile(corrupt)==MigrationResult::Corrupt&&!corrupt.published);
+ Disk race;race.changed=true;check(importProfile(race)==MigrationResult::Failed&&!race.published&&race.aborted);
+ for(int state=0;state<5;++state){check(startupEnabled(state)==(state==2||state==4));check(startupMayEnable(state)==(state==0));}
+ Config c;check(migrationAssets(c).empty());for(auto name:{"../DesktopPet.exe","config.json","trust.json","Updater.exe"})check(!customFileName(name));
+ std::cout<<"PASS "<<checks<<" Store migration fault, no-overwrite, schema, source race, timers and StartupTask checks\n";return 0;
+ }catch(const std::exception&e){std::cerr<<e.what()<<" after "<<checks<<"\n";return 1;}}

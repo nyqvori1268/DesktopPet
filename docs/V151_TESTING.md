@@ -1,3 +1,5 @@
+> 歷史紀錄：適用文中所列舊版，原始結果未改寫。1.6.0 Store Edition 的現況、移除測試與待驗證項目請見 [STORE_TESTING.md](STORE_TESTING.md)；歷史更新器步驟不可用於商店版。
+
 # v1.5.1 修正與驗證紀錄
 
 基準：main／正式 v1.5.0 Tag `522856486320e504669ebe060882bb55dcee519a`。全新 clone，先讀 AGENTS.md；不採用先前舊工作區，也沒有修改任何 GIF／OCP／來源素材。版本從 CMake 單一來源設為 1.5.1。未建立 Commit、Tag 或 Release。

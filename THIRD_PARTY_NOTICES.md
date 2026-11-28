@@ -1,6 +1,6 @@
 # Components and artwork
 
-DesktopPet uses native Windows Win32, GDI, GDI+, WinHTTP, CNG, DPAPI and the
+DesktopPet uses native Windows Win32, GDI, GDI+, CNG, Windows Runtime and the
 Microsoft C++ Runtime. These Microsoft components remain governed by their
 respective Microsoft/Windows/Visual Studio terms; the project's MIT license
 relicenses none of them. No Electron, WebView, Unity or third-party runtime
@@ -22,7 +22,7 @@ was downloaded. Cropped, losslessly indexed frames are embedded in the main
 executable; source hashes and crop coordinates are recorded in
 assets/ocean/provenance.json. Existing procedural pet artwork is unchanged.
 Pillow is an optional developer-only conversion tool, not a runtime dependency
-and not bundled in either distribution. See docs/OCEAN_PETS.md.
+and not bundled in the Store package. See docs/OCEAN_PETS.md.
 
 The renewed cat/dog/budgie/cockatiel/panda atlases are original project artwork generated for this task with the built-in image generation tool; no web or licensed character artwork was imported. They remain covered by the project MIT license. Retained source atlases and prompt specifications are in assets/renewed/source; Pillow remains a developer-only conversion dependency.
 

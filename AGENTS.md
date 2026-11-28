@@ -1,8 +1,7 @@
 # DesktopPet
-原生 Windows 11 x64、C++17、Win32；介面及文件用繁體中文。無音訊、無遙測；僅更新可連網。不加入大型依賴，軟體及原創素材依使用者指定採 MIT；匯入素材權利不屬 MIT。
-版本與開發者集中在 CMakeLists.txt，資源／manifest 由 .in 自動生成；更新 CHANGELOG。翻譯集中於 src/i18n.h，勿改動已儲存名稱／提醒原文。
-建置：`cmake -S . -B build -A x64`，`cmake --build build --config Release`。
-測試：`ctest --test-dir build -C Release --output-on-failure`。
-Linux 核心測試：`g++ -std=c++17 -Wall -Wextra -pedantic -Isrc tests/core_tests.cpp -o core_tests && ./core_tests`。
-發布前必讀 docs/RELEASE.md；更新不得略過簽章、雜湊、版本及封裝檢查。私鑰不可提交。
-Windows GUI 與效能須實機測量，不將未執行驗收寫為通過。
+原生 Windows 11 x64、C++20／Win32、MSIX；MIT、無聲、離線、無遙測。不加入大型依賴。正式版本只透過 Microsoft Store；GitHub 保留開源及歷史 Release，不新增自建更新器或 Portable 發行。
+版本唯一來源 CMakeLists.txt；商店身分 store/identity.json，不改正式 Publisher。使用者資料透過 ApplicationData LocalFolder，不寫安裝目錄；保留未知 schema 防覆寫、原子保存與復原副本。翻譯集中 src/i18n.h，不翻譯使用者內容，不重製既有動畫。
+建置：`cmake -S . -B build -A x64`、`cmake --build build --config Release --parallel`。
+測試：`ctest --test-dir build -C Release --output-on-failure`、`./tools/Test-PE.ps1`。
+Linux：`g++ -std=c++20 -Wall -Wextra -pedantic -Isrc tests/core_tests.cpp -o core_tests && ./core_tests`。
+商店封裝：`./tools/Package-Store.ps1 -Mode Submission`，詳 docs/RELEASE.md。不得生成／提交私鑰、操作根憑證或自行上架。Windows GUI、效能、MSIX 安裝及認證須實測，未執行不可寫通過。

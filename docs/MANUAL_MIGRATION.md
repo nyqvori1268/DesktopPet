@@ -1,43 +1,16 @@
-# 舊版更新器失效時的安全手動遷移
+# 從 Portable 遷移至 Microsoft Store Edition
 
-v1.0.0／v1.1.0 使用「主程式立刻退出、更新器驗證後才按 PID 查路徑」的舊流程。程序可能已結束卻仍有控制代碼存在，路徑查詢失敗會被誤判成「程序不符」；PID 重用也沒有建立時間證明。v1.1.1 改用受限、明確列出的繼承控制代碼，驗證 PID、建立時間及實體檔案識別；驗證後回報就緒，主程式再存設定正常退出，更新器等程序 kernel handle 結束後才替換。
+適用 1.6.0；1.5.5 以前的更新交易復原說明請查對應歷史 Tag，不適用於商店版。商店版不讀取或執行 DPJ3 日誌、舊更新器、信任金鑰或交易備份。
 
-程式路徑不再使用有競態的延後 PID 重開與 `filesystem::equivalent` 查詢。取消、準備逾時 60 秒、等待正常結束逾時 90 秒均不授權覆寫；不強制殺掉父程序。舊版失效更新器無法靠包內新版 Updater 自行修好，因為包裡的新版尚未被安裝，必須安全手動遷移一次。
+1. 正常結束所有舊版 DesktopPet，保留原資料夾的完整備份。不要刪除或清空設定、素材、更新失敗備份。
+2. 首次啟動且無商店版 `profile` 時，優先檢查未經套件重新導向的 LocalAppData/DesktopPet/config.json。該來源不存在時，三語對話可選擇 Portable 資料夾（必須含 config.json）；選「否」才建立全新設定。取消資料夾選擇會停止此次啟動。
+3. 若 portable 設定與 LocalAppData 復原副本不一致，請先在舊版確認哪份正確，關閉後再匯入。自訂素材先找所選來源的 custom-pets，再找已知舊 LocalAppData/custom-pets；不掃描其他磁碟。
+4. 舊版 singleton mutex 的存在會阻止匯入，匯入期間持有該 mutex，避免新啟動的舊版同時寫入。來源設定另在提交前逐位元組複查。其他不遵守此 mutex 的編輯器仍可能造成衝突；檢查失敗會停止，不會強制結束任何程序。
+5. 設定必須符合支援的 schema；未知 schema 或不完整／損壞資料會停止，來源及商店目的皆不覆寫。可先以相容舊版正常開啟、保存後再試。不要修改 schema 數字冒充遷移。
+6. 只複製三組設定實際參照的七類素材，檔名須為 SHA-256 加 PNG／GIF 副檔名；內容雜湊、容量、尺寸、幀數、解碼記憶體皆驗證。拒絕 reparse point、hardlink 與非普通檔案。未參照的素材、EXE、更新器、日誌、金鑰、信任狀態一律不複製。
+7. 所有資料先寫入 LocalFolder 的 GUID 暫存子目錄，完成後以不覆寫的同卷目錄 rename 發布為 profile，並初始化 config.recovery.json。原資料只讀。匯入途中失敗不發布部分 profile；斷電可能留下未發布的 `.migration-<GUID>`，保留並人工核對，不會拿來當有效設定，也不自動遞迴刪除。
+8. 已存在的商店 profile **絕不重新匯入／覆蓋**。若要重試首次遷移，先正常結束商店版並備份整個現有 profile；由您自行移到別處保留，不能讓新舊實例同時操作資料。
 
-## 有簽署 Release 時
+名稱、三語台詞、素材標籤、三個計時器與個人化欄位沿用原有 schema1 遷移。舊自建更新偏好已不再使用。舊 startup 設定只遷移為停用，須重新明確啟用商店 StartupTask；舊版 HKCU Run 項目不會被程式刪除，可由您在 Windows 設定中自行管理。
 
-使用 PowerShell 7.2 以上，下載同一正式版本的三個檔案：`DesktopPet-windows-x64.zip`、`update.json`、`update.sig`。從你**先前已信任**的 Repository Variable／離線紀錄取得主要公開點；若已配置備援，也使用先前核對的備援公開點，不要信任下載包自行聲稱的新根。
-
-```powershell
-pwsh -File tools/Manual-Migrate.ps1 `
-  -Target C:/Apps/DesktopPet `
-  -Zip C:/Downloads/DesktopPet-windows-x64.zip `
-  -Manifest C:/Downloads/update.json `
-  -Signature C:/Downloads/update.sig `
-  -PublicKey '既有主要公開點128hex' `
-  -BackupPublicKey '既有備援公開點128hex' `
-  -ConfigPath C:/Apps/DesktopPet/config.json
-```
-
-尚無備援時省略 `-BackupPublicKey`。設定在 LocalAppData 時把 `ConfigPath` 改為該實際位置，避免誤用另一份舊設定。腳本來自你檢閱的原始碼，不是從未驗證 ZIP 執行任意腳本。
-
-腳本會：
-
-1. 驗證原始 manifest 的 ECDSA P-256 簽章、既有授權的政策鏈、撤銷及版本下限，再以同一份 ZIP bytes 驗證 SHA-256。
-2. 僅允許原本五個發布路徑，拒絕符號連結、路徑穿越、重複名稱、超限資料；確認兩個 EXE 產品版本與簽署版本相同。
-3. 保存設定／計時快照，再請你從系統匣選「結束程式」。請保持設定不變；不會終止任何既有程序。
-4. 確認此安裝位置的程序已關閉後，建立原格式交易日誌及備份，逐檔原子替換，再還原快照。
-5. 以 `--updated` 重啟，等待初始化事件及三秒存活，提交已授權信任狀態，成功才清理日誌與備份；失敗則只停止它自己啟動的新程序並回復檔案。
-
-對 v1.1.1 以上，腳本還會請**現有安裝的可信客戶端**驗證更新，以使用它的 DPAPI 撤銷／最高版本快取。舊客戶端若同時留下新版信任快取，腳本會拒絕推測其狀態，不能刪快取略過。
-
-失敗回復後若主程式尚未執行，可執行原資料夾的 `DesktopPet.exe --updated` 恢復保存的計時。若手動遷移中途斷電，保留 `.desktoppet-transaction.json`、`.desktoppet-backup` 及信任快取；本腳本仍寫舊明文日誌，不能視為 DPJ3。強化版正常啟動會拒絕自動信任這份日誌，須依 SECURITY.md 人工核對完整可信版本、收據及原始檔案，不能先刪備份、降低格式或直接覆蓋回舊版。磁碟故障或回復再失敗時先複製完整資料夾作保全，別重複覆蓋唯一備份。
-
-## 沒有正式簽署包時
-
-本次只交付程式修改，不建立 Tag／Release。若目前只有未簽署 CI 測試 ZIP，不能用它假裝已通過簽章更新。可自行從已檢閱原始碼編譯、關閉舊程式並保留設定／custom-pets 備份後人工部署測試；這是原始碼測試流程，不是略過自動更新驗證的正式發布方式。
-
-不要只換 DesktopPet.exe 而留下舊 Updater.exe；兩者、資料與版本須一起一致部署。所有正式流程繼續使用既有簽署金鑰與五檔白名單，詳見 [金鑰備援](UPDATE_KEYS.md)。PowerShell 與 Windows 原生交接在本次 Linux 環境未執行，須先在測試資料夾與 Windows CI 驗證。
-
-
-v1.5.5 的新 bootstrap 交接只修正原生 DPJ3 自動復原的父程序等待，不把手動遷移明文日誌升級為可信 DPJ3，也不放寬原有驗證。舊手動遷移中斷需保全與人工確認的界線不變。未知設定 schema 的原檔與 recovery 亦須保全，不從預設值覆蓋。
+商店資料使用 Windows ApplicationData.Current.LocalFolder/profile，不能把安裝目錄或寫死的 Packages 路徑當資料位置。更新正常保留資料；卸載或重設可能清除它，請事先備份。復原時保留 config.json、config.recovery.json 及 custom-pets 整體，不單獨換其中一份。

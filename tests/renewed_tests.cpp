@@ -1,5 +1,4 @@
 #include "renewed_pet.h"
-#include "zip.h"
 #include <filesystem>
 #include <fstream>
 #include <iostream>

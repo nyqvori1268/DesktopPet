@@ -32,13 +32,13 @@ assert 'reminderTask().text.empty()' in main and 'c.timers.tick(now())' in main
 assert 'SetWinEventHook(EVENT_SYSTEM_FOREGROUND' in main and 'SWP_NOACTIVATE' in main
 assert 'foreground==previousForeground&&monitor==previousPetMonitor&&previousTop==c.top' in main
 assert 'fullscreenOnPetMonitor' in main and 'WINEVENT_SKIPOWNPROCESS' in main
-assert 'c.skip' not in main and 'skipButton' not in (root/'src/update_window.h').read_text()
-for source in ['main.cpp','form.h','scale_window.h','timer_window.h','update_window.h','about_window.h']:
+assert 'c.skip' not in main and not (root/'src/update_window.h').exists()
+for source in ['main.cpp','form.h','scale_window.h','timer_window.h','about_window.h']:
     assert 'brandWindow(' in (root/'src'/source).read_text(),source
 assert 'brandIcon(px(48))' in (root/'src/about_window.h').read_text()
-assert 'brandWindow(' in (root/'updater/main.cpp').read_text()
+assert not (root/'updater/main.cpp').exists()
 assert 'save(root/"assets/icons/pet.ico"' not in (root/'tools/export_assets.cpp').read_text()
 cmake=(root/'CMakeLists.txt').read_text()
-assert 'project(DesktopPet VERSION 1.5.5' in cmake and 'v152_modes_editors' in cmake and 'v152_native_ui' in cmake
+assert 'project(DesktopPet VERSION 1.6.0' in cmake and 'v152_modes_editors' in cmake and 'v152_native_ui' in cmake
 assert '1 ICON "pet.ico"' in (root/'src/pet.rc.in').read_text()
 print('PASS: original nine-size RGBA brand ICO hash/PNG CRC; runtime overlay removal; native icon routes; foreground-event gate; v1.5.2 test registration (Windows GUI not executed)')
