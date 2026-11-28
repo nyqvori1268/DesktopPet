@@ -2,7 +2,7 @@
 from pathlib import Path
 import sys,json,re,xml.etree.ElementTree as E,struct,zlib
 root=Path(__file__).resolve().parent.parent
-IDENTITY=json.loads((root/'store/identity.json').read_text())
+IDENTITY=json.loads((root/'store/identity.json').read_text(encoding='utf-8'))
 def expected_files():
     names={'DesktopPet.exe','data/dialogue.json','LICENSE','THIRD_PARTY_NOTICES.md','AppxManifest.xml'}
     names|={f'privacy/{lang}.md' for lang in ['zh-TW','en-US','ja-JP']}
@@ -11,7 +11,7 @@ def expected_files():
 
 def validate(folder,unpacked=False):
     folder=Path(folder)
-    version=re.search(r'project\(DesktopPet VERSION (\d+\.\d+\.\d+)',(root/'CMakeLists.txt').read_text())[1]+'.0'
+    version=re.search(r'project\(DesktopPet VERSION (\d+\.\d+\.\d+)',(root/'CMakeLists.txt').read_text(encoding='utf-8'))[1]+'.0'
     manifest=E.parse(folder/'AppxManifest.xml').getroot()
     ns={'f':'http://schemas.microsoft.com/appx/manifest/foundation/windows10','d':'http://schemas.microsoft.com/appx/manifest/desktop/windows10','u':'http://schemas.microsoft.com/appx/manifest/uap/windows10','r':'http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities'}
     i=manifest.find('f:Identity',ns)
