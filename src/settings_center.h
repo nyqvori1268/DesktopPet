@@ -1,4 +1,6 @@
 #pragma once
+#include "form.h"
+#include "desktop_ui_logic.h"
 #include "pet_preview.h"
 #include "center_logic.h"
 #include "decoration_preview.h"
