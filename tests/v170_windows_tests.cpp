@@ -18,10 +18,26 @@ int wmain(){fs::path directory;ULONG_PTR token=0;try{
    <<" USER="<<GetGuiResources(GetCurrentProcess(),GR_USEROBJECTS)
    <<std::endl;
  };
- DWORD gdiBefore=GetGuiResources(GetCurrentProcess(),GR_GDIOBJECTS);
+ const DWORD gdiCold=GetGuiResources(GetCurrentProcess(),GR_GDIOBJECTS);const DWORD userCold=GetGuiResources(GetCurrentProcess(),GR_USEROBJECTS);DWORD gdiBefore=0,userBefore=0;
  traceResources("baseline");
- for(int pass=0;pass<3;++pass){traceResources("before-open",pass);{SettingsCenter center;center.show(owner,instance,live,hooks,0,directory);traceResources("after-open",pass);auto w=centerWindow();require(w&&IsWindowVisible(w),"settings center is an actual native window");MINMAXINFO limits{};SendMessageW(w,WM_GETMINMAXINFO,0,LPARAM(&limits));require(limits.ptMinTrackSize.x>=760,"minimum width enforced");
+ for(int pass=0;pass<21;++pass){traceResources("before-open",pass);{SettingsCenter center;center.show(owner,instance,live,hooks,0,directory);traceResources("after-open",pass);auto w=centerWindow();require(w&&IsWindowVisible(w),"settings center is an actual native window");MINMAXINFO limits{};SendMessageW(w,WM_GETMINMAXINFO,0,LPARAM(&limits));require(limits.ptMinTrackSize.x>=760,"minimum width enforced");
  for(int page=0;page<8;++page){SendMessageW(w,WM_COMMAND,100+page,0);auto viewport=FindWindowExW(w,nullptr,L"DesktopPetSettingsContent",nullptr);require(viewport!=nullptr,"scrolling viewport");if(page==1)for(int i=0;i<22;++i)require(GetDlgItem(viewport,200+i)!=nullptr,"all22 native pet cards");if(page==2)for(int i=0;i<7;++i)for(int op=0;op<3;++op)require(GetDlgItem(viewport,1100+i*4+op)!=nullptr,"all7 independent action card controls");if(page==4){for(int state=0;state<8;++state)require(GetDlgItem(viewport,400+state)!=nullptr,"all8 native dialogue editors");SetWindowTextW(GetDlgItem(viewport,400),L"繁體中文 日本語 IME");SendMessageW(viewport,WM_COMMAND,395,0);SetWindowTextW(GetDlgItem(viewport,400),L"English draft");SendMessageW(viewport,WM_COMMAND,394,0);require(controlText(GetDlgItem(viewport,400))==L"繁體中文 日本語 IME","language switching preserves unsaved content without replacing edit controls");}if(page==5)for(int i=0;i<12;++i)require(GetDlgItem(viewport,510+i)!=nullptr,"all12 visual style cards");SendMessageW(viewport,WM_VSCROLL,SB_PAGEDOWN,0);SendMessageW(viewport,WM_VSCROLL,SB_PAGEUP,0);SetWindowPos(w,nullptr,0,0,800,600,SWP_NOMOVE|SWP_NOZORDER|SWP_NOACTIVATE);traceResources("after-page",pass,page);}
- SendMessageW(w,WM_COMMAND,802,0);require(!centerWindow()&&applied==0&&live.json().dump()==initial,"cancel closes and preserves all live data/clocks");traceResources("after-close",pass);}traceResources("after-destructor",pass);}
- DestroyWindow(owner);traceResources("final");require(GetGuiResources(GetCurrentProcess(),GR_GDIOBJECTS)<=gdiBefore+8,"repeated open/close GDI remains bounded");fs::remove_all(directory);Gdiplus::GdiplusShutdown(token);token=0;std::cout<<"PASS v170 native24 vector frames, all8 pages,22 cards,7 action rows,8 multilingual draft fields, resize/scroll/cancel/GDI\n";return 0;
+ SendMessageW(w,WM_COMMAND,802,0);require(!centerWindow()&&applied==0&&live.json().dump()==initial,"cancel closes and preserves all live data/clocks");traceResources("after-close",pass);}traceResources("after-destructor",pass);
+ const DWORD gdiNow=GetGuiResources(GetCurrentProcess(),GR_GDIOBJECTS);
+ const DWORD userNow=GetGuiResources(GetCurrentProcess(),GR_USEROBJECTS);
+ require(gdiNow>0&&userNow>0,"valid GUI resource counters");
+ if(pass==0){
+  gdiBefore=gdiNow;
+  userBefore=userNow;
+  traceResources("warm-baseline",pass);
+  require(gdiNow<=gdiCold+32,"cold-start GDI budget");
+  require(userNow<=userCold+16,"cold-start USER budget");
+ }else{
+  require(gdiNow<=gdiBefore+8,"repeated open/close GDI remains bounded");
+  require(userNow<=userBefore+8,"repeated open/close USER remains bounded");
+ }}
+ DestroyWindow(owner);
+ traceResources("final");
+ require(GetGuiResources(GetCurrentProcess(),GR_GDIOBJECTS)<=gdiBefore+8,"final GDI remains bounded");
+ require(GetGuiResources(GetCurrentProcess(),GR_USEROBJECTS)<=userBefore+8,"final USER remains bounded");fs::remove_all(directory);Gdiplus::GdiplusShutdown(token);token=0;std::cout<<"PASS v170 native24 vector frames, all8 pages,22 cards,7 action rows,8 multilingual draft fields, resize/scroll/cancel/GDI\n";return 0;
  }catch(const std::exception&e){if(token)Gdiplus::GdiplusShutdown(token);if(!directory.empty()){std::error_code error;fs::remove_all(directory,error);}std::cerr<<e.what()<<"\n";return 1;}}
