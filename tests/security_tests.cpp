@@ -20,7 +20,7 @@ int main(){try{
  for(int cut=0;cut<10;++cut){Disk d;d.fail=cut;auto result=importProfile(d);check(d.document.dump()==d.original);check(!d.staged);if(result==MigrationResult::Imported){check(d.published&&d.imported.name=="名🐾"&&!d.imported.startup);check(d.imported.timers.at(Mode::Interval).running);}else check(!d.published);}
  Disk existing;existing.present=true;check(importProfile(existing)==MigrationResult::Exists&&existing.step==0);
  Disk busy;busy.busy=true;check(importProfile(busy)==MigrationResult::Busy&&busy.step==0);
- for(int schema:{0,2,99}){Disk d;d.document["schema"]=schema;auto bytes=d.document.dump();check(importProfile(d)==MigrationResult::Unsupported);check(d.document.dump()==bytes&&!d.staged&&!d.published);}
+ for(int schema:{0,3,99}){Disk d;d.document["schema"]=schema;auto bytes=d.document.dump();check(importProfile(d)==MigrationResult::Unsupported);check(d.document.dump()==bytes&&!d.staged&&!d.published);}
  Disk corrupt;corrupt.document=Json{};check(importProfile(corrupt)==MigrationResult::Corrupt&&!corrupt.published);
  Disk race;race.changed=true;check(importProfile(race)==MigrationResult::Failed&&!race.published&&race.aborted);
  for(int state=0;state<5;++state){check(startupEnabled(state)==(state==2||state==4));check(startupMayEnable(state)==(state==0));}

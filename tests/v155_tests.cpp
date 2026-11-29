@@ -8,7 +8,7 @@ static unsigned checks=0;
 static void check(bool value){++checks;if(!value)throw std::runtime_error("v155 settings regression");}
 int main(){try{
  Config original;original.rename("MyName");original.enableTimerModes();original.timers.at(Mode::Interval).start(1000);const auto saved=original.json().dump();
- for(auto schema:{Json(2),Json(99),Json(0),Json(-1)}){auto future=original.json();future["schema"]=schema;auto bytes=future.dump();Config c=original;check(c.load(future,true)==ConfigLoadStatus::Unsupported);check(!c.settingsWritable&&c.name=="MyName"&&c.json().dump()==saved&&future.dump()==bytes);check(c.load(original.json(),true)==ConfigLoadStatus::Success&&!c.settingsWritable);}
+ for(auto schema:{Json(3),Json(99),Json(0),Json(-1)}){auto future=original.json();future["schema"]=schema;auto bytes=future.dump();Config c=original;check(c.load(future,true)==ConfigLoadStatus::Unsupported);check(!c.settingsWritable&&c.name=="MyName"&&c.json().dump()==saved&&future.dump()==bytes);check(c.load(original.json(),true)==ConfigLoadStatus::Success&&!c.settingsWritable);}
  for(auto bad:{Json("2"),Json(true),Json(1.5)}){auto j=original.json();j["schema"]=bad;Config c=original;check(c.load(j,true)==ConfigLoadStatus::Corrupt&&c.json().dump()==saved);}
  Config c;check(c.load(Json{},false)==ConfigLoadStatus::Missing);check(c.load(Json::Array{},false)==ConfigLoadStatus::Corrupt);
  for(bool restore:{false,true}){Config migrated;check(migrated.load(Json::parse(saved),restore)==ConfigLoadStatus::Success&&migrated.settingsWritable);check(migrated.effectiveName()=="MyName");if(restore)check(migrated.json().dump()==saved);}

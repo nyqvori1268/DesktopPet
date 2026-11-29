@@ -1,8 +1,16 @@
 # DesktopPet - 寵物鐘
 
-DesktopPet 1.6.0 是免費、MIT 開源、完全無聲的原生 Windows 11 x64 桌面寵物。22 款內建外觀、三組自訂 PNG／GIF 寵物、三語介面及台詞、名牌、大小／透明度滑桿、三種並行計時器均保留。無廣告、帳號、遙測或線上翻譯，核心功能離線使用。
+DesktopPet 1.7.0 是免費、MIT 開源、完全無聲的原生 Windows 11 x64 桌面寵物。22 款內建外觀、三組自訂 PNG／GIF 寵物、三語介面及台詞、名牌、大小／透明度滑桿、三種並行計時器均保留。無廣告、帳號、遙測或線上翻譯，核心功能離線使用。
 
-自 1.6.0 起，正式發行僅透過 Microsoft Store；GitHub 提供原始碼及問題回報，舊版 Release／Tag 屬歷史發行，不再建立新版 Portable ZIP 或自建更新包。**商店產品目前仍為草稿，尚未公開、尚未宣稱通過認證。** 上架後可由程式選單「在 Microsoft Store 中查看」開啟產品 `9PJX618SDX76`，下載及更新均由商店處理。
+自 1.6.0 起，正式發行僅透過 Microsoft Store；GitHub 提供原始碼及問題回報，舊版 Release／Tag 屬歷史發行，不再建立新版 Portable ZIP 或自建更新包。**v1.6.0 已通過認證（依維護者提供資訊）；v1.7.0 尚未送審，不能視為已認證。** 可由程式選單「在 Microsoft Store 中查看」開啟產品 `9PJX618SDX76`，下載及更新均由商店處理。
+
+## 1.7.0 設定中心與 RPG 個人化
+
+寵物／通知區右鍵 →「設定中心」，使用主頁、寵物管理、自訂寵物、計時器、台詞、顯示與外觀、一般設定、關於八頁。保留原生 Win32、三語、可縮放視窗、系統／淺色／深色及高對比支援。
+
+名牌與泡泡各十二種免費原創向量樣式，可自由混搭 144 組；每隻寵物獨立保存樣式、顏色、10–24 DIP 字體、20–100% 獨立透明度及一般台詞秒數。新 GIF、名稱、台詞與外觀先預覽草稿，確定／套用才保存；取消不覆寫正式資料。計時器卡片是即時控制，不因取消外觀而回滾。詳見 [個人化說明](docs/APPEARANCE.md) 與 [UI 設計](UI_DESIGN.md)。
+
+設定 schema 1 安全遷移至 2；舊版拒絕較新格式以防降版覆寫，未知格式仍禁止保存。無新圖片套件、無額外外框網路下載，原 238 檔素材／資料雜湊不變。
 
 ## 操作
 
@@ -28,7 +36,7 @@ ctest --test-dir build -C Release --output-on-failure
 ./tools/Package-Store.ps1 -Mode Submission
 ```
 
-主程式需正確的套件身分執行；直接啟動未封裝 EXE 會停止並提示。原生測試可在未封裝環境獨立執行。Submission 產生普通未簽署 MSIX，保留核發 Publisher，由 Partner Center 驗證後交由 Microsoft Store 簽署；本機開發簽署與正式提交分開。不得變更 Publisher 以使用 unsigned marker。
+主程式需正確的套件身分執行；直接啟動未封裝 EXE 會停止並提示。原生測試可在未封裝環境獨立執行。v1.7.0 Windows GUI／MSIX／WACK 驗證尚待執行，見 [測試清單](docs/V170_TESTING.md)。Submission 產生普通未簽署 MSIX，保留核發 Publisher，由 Partner Center 驗證後交由 Microsoft Store 簽署；本機開發簽署與正式提交分開。不得變更 Publisher 以使用 unsigned marker。
 
 [商店發布流程](docs/RELEASE.md)／[測試及移除項目對照](docs/STORE_TESTING.md)／[安全政策](SECURITY.md)。CI 保留 Server 2022 相容測試，Server 2025 執行封裝並記錄實際測試 kernel 的 MaxVersionTested；這不代表 Windows 11 GUI 或商店認證已通過。
 

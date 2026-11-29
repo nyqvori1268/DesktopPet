@@ -1,3 +1,5 @@
+> 以下為 v1.6.0 歷史驗證及測試退休對照。v1.7.0 的新增測試與當前待測項目見 [V170_TESTING.md](V170_TESTING.md)，原歷史結果沒有改寫。
+
 # Microsoft Store Edition 驗證與舊測試對照
 
 基準為 origin/main `db959acd97411c4d5f6f5cff0e23d94a4a961b6c`（1.5.5），含 db959ac 復原 cancellation 真實 handle 修正、b9c021a Common Controls 修正及 207255b Server 2022 DWM 相容處理。新分支不回復這些人工修正；僅復原更新器測試因產品移除而退休。
