@@ -6,8 +6,8 @@ param(
 )
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
-$Base = 'dba2681fe01abaf2a95457781300fe1d0aa1633e'
-$Patch = Join-Path $PackageDirectory 'DesktopPet-1.7.2.patch'
+$Base = '4bf76a6f10d1cec0b6589ff63b99a0de54fe0ace'
+$Patch = Join-Path $PackageDirectory 'DesktopPet-1.7.3.patch'
 if (-not $GitPath) {
   $Command = Get-Command git -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
   if ($Command) { $GitPath = $Command.Source }
@@ -31,7 +31,10 @@ try {
     Invoke-CheckedGit fetch origin main
     $Head = (Invoke-CheckedGit rev-parse HEAD).Trim()
     $Remote = (Invoke-CheckedGit rev-parse origin/main).Trim()
-    if ($Head -ne $Base -or $Remote -ne $Base) { throw "Base mismatch: required $Base; HEAD=$Head; origin/main=$Remote. No patch applied." }
+    if ($Head -ne $Base) { throw "Base mismatch: required $Base; HEAD=$Head; origin/main=$Remote. No patch applied." }
+    # A newer main does not change the explicitly pinned patch base.
+    # Require that base to remain in the fetched upstream history.
+    Invoke-CheckedGit merge-base --is-ancestor $Base $Remote
     Invoke-CheckedGit apply --check --binary $Patch
     Invoke-CheckedGit apply --binary $Patch
     Invoke-CheckedGit diff --check

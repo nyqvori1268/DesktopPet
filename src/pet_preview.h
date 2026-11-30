@@ -16,6 +16,7 @@ public:
   else renewed.select(c.pet,c.coat,resource(301+renewedAppearance(c.pet,c.coat)));
   stableBounds=clip().visibleBounds();started=GetTickCount64();
  }
+ PixelRect visibleBounds()const{return stableBounds;}
  const ImageClip&clip()const{return key>=22?custom:key>=16?ocean.clip():renewed.clip();}
  size_t frameAtElapsed(uint64_t elapsed)const{return clip().frameAt(elapsed);}
  unsigned nextDelay()const{if(key<22)return 83;const auto&art=clip();if(art.frames.size()<2)return 0;uint64_t elapsed=GetTickCount64()-started,total=0;for(auto&f:art.frames)total+=f.delay;if(!total)return 0;elapsed%=total;for(auto&f:art.frames){if(elapsed<f.delay)return unsigned(f.delay-elapsed);elapsed-=f.delay;}return 0;}

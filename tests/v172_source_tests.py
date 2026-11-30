@@ -10,8 +10,9 @@ assert 'MulDiv(dpi,scale' not in dec and 'int scale=100' not in dec
 assert 'Nameplate::logicalHeight(dpi,c.appearance().nameplate)' in main
 assert 'if(themeChanged){nameplate.invalidate();bubbleRenderer.invalidate();}sizeChanged()' in main
 assert 'spaceConstrained' in bubble and '!spaceConstrained&&height<=maximumHeight' in bubble
-assert 'constexpr float showcase=.75f;g.ScaleTransform(showcase,showcase)' in center
-assert 'previewPetExtent(draft.scale,dpi)' in center and 'speech?petY-108*s' in center
+assert 'layoutPreviewGroup(' in center and 'preparePreview(' in center
+assert 'constexpr float showcase=' not in center and 'petY=h-' not in center
+assert 'previewPetExtent(draft.scale,dpi)' in center and 'GetClipBox' in center
 for name in ['tests/v170_windows_tests.cpp','tests/v171_windows_tests.cpp']:
  s=read(name);assert 'pass<21' in s and '+8' in s and '[GDI TRACE]' in s
 assert {'* text=auto','assets/** -text','data/dialogue.json -text'}<=set(read('.gitattributes').splitlines())
@@ -20,10 +21,10 @@ assert '--no-pager @args' in a and '$LASTEXITCODE -ne 0' in a
 assert "if ($Mode -ne 'git-text') { throw" in a and 'hash-object "--path=$Relative"' in a
 assert "'filter', 'working-tree-encoding'" in a and 'Canonical text content mismatch' in a
 assert 'reset --hard' not in a and 'git clean' not in a
-assert 'VERSION 1.7.2' in read('CMakeLists.txt')
+assert 'VERSION 1.7.3' in read('CMakeLists.txt')
 baseline=json.loads(read('tests/fixtures/store_asset_hashes.json'));assert len(baseline)==246
 for p,digest in baseline.items():assert hashlib.sha256((r/p).read_bytes()).hexdigest()==digest,p
-print('PASS v172 independent raster keys/DPI-only geometry, fixed showcase, unchanged stress guards, strict Git normalization and246 exact assets')
+print('PASS v172 independent raster keys/DPI-only geometry, measured centered preview, unchanged stress guards, strict Git normalization and246 exact assets')
 
 menu=read('src/pet_menu.h');centerlogic=read('src/center_logic.h');theme=read('src/ui_theme.h')
 assert 'visibility,top,pass,settings' in menu and 'ids.top,tw(c.top?TextId::DisableTopmost:TextId::EnableTopmost)' in menu
@@ -35,3 +36,10 @@ for forbidden in ['clampPosition','SetForegroundWindow','action=','speech.clear'
 assert 'SWP_NOMOVE|SWP_NOSIZE|SWP_NOACTIVATE|SWP_NOOWNERZORDER' in theme
 assert 'syncCenterTopmost(base,draft,enabled)' in center and 'if(!edited)draft.top=top' in centerlogic
 print('PASS nine-entry dynamic topmost route,three-window no-move/no-focus band update and draft rebase guards')
+
+apply_script=(r/"tools/Apply-Increment.ps1").read_text(encoding="utf-8")
+assert 'if ($Head -ne $Base)' in apply_script and 'merge-base --is-ancestor $Base $Remote' in apply_script
+assert '$Head -ne $Base -or $Remote -ne $Base' not in apply_script
+
+assert "4bf76a6f10d1cec0b6589ff63b99a0de54fe0ace" in apply_script
+assert "DesktopPet-1.7.3.patch" in apply_script and "DesktopPet-1.7.2.patch" not in apply_script

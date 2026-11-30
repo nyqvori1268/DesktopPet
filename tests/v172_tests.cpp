@@ -8,6 +8,21 @@ using namespace pet;
 static unsigned checks=0;
 static void require(bool ok,const char*why){++checks;if(!ok)throw std::runtime_error(why);}
 int main(){try{
+ // Measured preview behavior replaces the old fixed-showcase/offset contract.
+ for(int dpi:{96,120,144,192,288,384})for(int scale:{50,75,100,150,200,300})for(int mask=0;mask<4;++mask)for(bool longText:{false,true})for(auto contour:{std::pair<int,int>{80,80},{40,80},{80,32}}){
+  float d=float(dpi)/96;auto pet=previewPetSize(previewPetExtent(scale,dpi),contour.first,contour.second);pet.w*=1.02f;pet.h*=1.02f;PreviewSize bubble=mask&1?PreviewSize{180*d,(longText?180.f:48.f)*d}:PreviewSize{};PreviewSize name=mask&2?PreviewSize{(longText?210.f:96.f)*d,32*d}:PreviewSize{};
+  float width=268*d,height=preferredPreviewHeight(width,600*d,pet,bubble,name,d);auto group=layoutPreviewGroup(width,height,pet,bubble,name,8*d,8*d);auto box=group.bounds;
+  require(std::abs(box.x+box.w/2-width/2)<.01f*d&&std::abs(box.y+box.h/2-height/2)<.01f*d,"actual preview group horizontally and vertically centered");
+  require(box.x>=8*d-.01f&&box.y>=8*d-.01f&&box.x+box.w<=width-8*d+.01f&&box.y+box.h<=height-8*d+.01f,"whole group fits without clipping");
+  require(group.pet.w>0&&std::abs(group.pet.w/group.pet.h-float(contour.first)/contour.second)<.0001f,"visible alpha contour aspect ratio retained");
+  if(mask&1)require(std::abs(group.pet.y-group.bubble.y-group.bubble.h-8*d*group.zoom)<.02f*d,"bubble-pet gap comes from measured edges");else require(group.bubble.w==0&&group.bubble.h==0,"hidden bubble reserves no region");
+  if(mask&2)require(std::abs(group.nameplate.y-group.pet.y-group.pet.h-8*d*group.zoom)<.02f*d,"pet-nameplate gap comes from measured edges");else require(group.nameplate.w==0&&group.nameplate.h==0,"hidden nameplate reserves no region");
+  require(group.zoom<=1&&group.zoom>0,"presentation scale bounded and separate from saved settings");
+  if(scale==100&&mask==3&&!longText&&contour.first==80&&contour.second==80)require(std::abs(height/d-232)<.01f&&group.zoom==1,"normal scene uses232-DIP preview without shrinking text");
+  if(scale==100&&mask==0)require(height<232*d,"hiding both decorations reduces required preview space");
+  if(longText&&(mask&1))require(height>preferredPreviewHeight(width,600*d,pet,PreviewSize{180*d,48*d},name,d),"long text expands required preview space relative to short text");
+ }
+ require(!previewVisible(previewPetSize(96,0,0)),"missing/empty alpha contour has no phantom pet box");
  const char*disabled[]{"取消置頂","Disable Always on Top","最前面表示を解除"};const char*enabled[]{"保持置頂","Enable Always on Top","常に最前面に表示"};
  for(int locale=0;locale<3;++locale){require(std::string(tr(TextId::DisableTopmost,Language(locale)))==disabled[locale],"exact disabled topmost caption in all3 languages");require(std::string(tr(TextId::EnableTopmost,Language(locale)))==enabled[locale],"exact enabled topmost caption in all3 languages");}
  for(bool before:{false,true})for(bool local:{false,true})for(bool external:{false,true}){Config base,draft,live;base.top=before;draft=base;draft.top=local;draft.scale=175;live=base;live.top=external;live.pass=true;live.x=-1000;live.enableTimerModes();live.timers.at(Mode::Countdown).start(now());auto timers=live.timers.json().dump();syncCenterTopmost(base,draft,external);require(base.top==external&&draft.top==(local==before?external:local),"rebase untouched topmost and preserve explicit draft");require(draft.scale==175,"external topmost keeps unrelated draft");auto merged=mergeCenterSettings(base,draft,live);require(merged.top==draft.top&&merged.scale==175&&merged.pass&&merged.x==-1000&&merged.timers.json().dump()==timers,"apply never stale-copies topmost,position,pass-through or timers");Config restarted;require(restarted.load(merged.json(),true)==ConfigLoadStatus::Success&&restarted.top==merged.top,"both topmost states persist across schema2 restart/update");}

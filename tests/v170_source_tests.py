@@ -28,6 +28,6 @@ for folder in ['src','tests']:
     for path in (root/folder).glob('*'):
         if path.suffix in ['.h','.cpp']:
             for name in re.findall(r'TextId::(\w+)',path.read_text(encoding='utf-8')):assert name in ids or name=='Count',(path,name)
-assert 'VERSION 1.7.2' in cmake and 'v170_native_center' in cmake and 'v170_appearance_settings' in cmake
+assert 'VERSION 1.7.3' in cmake and 'v170_native_center' in cmake and 'v170_appearance_settings' in cmake
 assert {'assets/** -text','data/dialogue.json -text'} <= set(read('.gitattributes').splitlines())
 print('PASS v170 native page routes/control lifecycle,7 actions/8 states/12+12 styles, translation order, draft/cache/menu guards and unchanged asset policy')

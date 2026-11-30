@@ -1,10 +1,16 @@
 # DesktopPet - 寵物鐘
 
-DesktopPet 1.7.2 是免費、MIT 開源、完全無聲的原生 Windows 11 x64 桌面寵物。22 款內建外觀、三組自訂 PNG／GIF 寵物、三語介面及台詞、名牌、大小／透明度滑桿、三種並行計時器均保留。無廣告、帳號、遙測或線上翻譯，核心功能離線使用。
+DesktopPet 1.7.3 是免費、MIT 開源、完全無聲的原生 Windows 11 x64 桌面寵物。22 款內建外觀、三組自訂 PNG／GIF 寵物、三語介面及台詞、名牌、大小／透明度滑桿、三種並行計時器均保留。無廣告、帳號、遙測或線上翻譯，核心功能離線使用。
 
-自 1.6.0 起，正式發行僅透過 Microsoft Store；GitHub 提供原始碼及問題回報，舊版 Release／Tag 屬歷史發行，不再建立新版 Portable ZIP 或自建更新包。**v1.6.0 已通過認證（依維護者提供資訊）；v1.7.0 已進行 Microsoft Store Package Flight 實機測試；v1.7.1 已正式於 Microsoft Store 發布（維護者提供資訊）；v1.7.2 待驗收。** 可由程式選單「在 Microsoft Store 中查看」開啟產品 `9PJX618SDX76`，下載及更新均由商店處理。
+自 1.6.0 起，正式發行僅透過 Microsoft Store；GitHub 提供原始碼及問題回報，舊版 Release／Tag 屬歷史發行，不再建立新版 Portable ZIP 或自建更新包。**v1.6.0 已通過認證（依維護者提供資訊）；v1.7.0 已進行 Microsoft Store Package Flight 實機測試；v1.7.1 已正式於 Microsoft Store 發布（維護者提供資訊）；v1.7.2 已完成 Commit／Push、MSIX 建置與 Windows 實機測試（維護者提供資訊）；v1.7.3 待驗收。** 可由程式選單「在 Microsoft Store 中查看」開啟產品 `9PJX618SDX76`，下載及更新均由商店處理。
+
+## 1.7.3 緊湊預覽
+
+主頁／外觀一般預覽232 DIP、卡片260 DIP；泡泡、實際寵物輪廓及名牌以8 DIP自然間距整組置中。隱藏裝飾不占位，長文字與大寵物自適應展示空間；自訂寵物、台詞頁使用同一邏輯，下方控制項及捲動範圍同步更新。展示比例不改寫三項獨立大小設定。驗收見 [V173_TESTING.md](docs/V173_TESTING.md)。
 
 ## 1.7.2 獨立文字縮放
+
+預覽排版精修：主頁／顯示與外觀一般卡片約260 DIP、預覽約232 DIP；依實際文字框與全動畫可見輪廓組成置中群組，間距8 DIP，隱藏裝飾不占位。長文字先擴展可捲動展示空間，必要時才以整組展示倍率配合寬高，不改寫三項獨立大小設定。自訂寵物與台詞頁共用相同規則。
 
 桌面右鍵目前為九項；「取消置頂／保持置頂」立即同步寵物、名牌與泡泡，保留位置與焦點。設定中心已開啟時只同步置頂欄位，保留其他草稿；沿用schema2的top欄位保存。
 
@@ -14,7 +20,7 @@ DesktopPet 1.7.2 是免費、MIT 開源、完全無聲的原生 Windows 11 x64 �
 
 ## 1.7.1 介面精修
 
-裝飾名牌縮減上下留白；八頁導覽改用貓、狗、兔、龜、鸚鵡、魚、熊貓、狐狸原創線條圖。預覽以全動畫非透明範圍定位，大型預覽沿用可見輪廓計算（1.7.2另以固定展示比例呈現50–300%），七動作預覽會播放草稿 GIF 並捲回觀看位置。細型原生捲軸與有上限的下拉框配合主題；固定底部按鈕列改善縮放重繪；樣式卡片分開縮圖與標題，套用保留頁面、外觀頁籤、焦點與合法捲動位置。
+裝飾名牌縮減上下留白；八頁導覽改用貓、狗、兔、龜、鸚鵡、魚、熊貓、狐狸原創線條圖。預覽以全動畫非透明範圍定位，大型預覽沿用可見輪廓計算（1.7.3改為依實際尺寸自適應展示50–300%），七動作預覽會播放草稿 GIF 並捲回觀看位置。細型原生捲軸與有上限的下拉框配合主題；固定底部按鈕列改善縮放重繪；樣式卡片分開縮圖與標題，套用保留頁面、外觀頁籤、焦點與合法捲動位置。
 
 ## 1.7.0 設定中心與 RPG 個人化
 
@@ -48,7 +54,7 @@ ctest --test-dir build -C Release --output-on-failure
 ./tools/Package-Store.ps1 -Mode Submission
 ```
 
-主程式需正確的套件身分執行；直接啟動未封裝 EXE 會停止並提示。原生測試可在未封裝環境獨立執行。v1.7.2 Windows GUI／MSVC／MSIX／WACK 驗證尚待執行，見 [測試清單](docs/V172_TESTING.md)。Submission 產生普通未簽署 MSIX，保留核發 Publisher，由 Partner Center 驗證後交由 Microsoft Store 簽署；本機開發簽署與正式提交分開。不得變更 Publisher 以使用 unsigned marker。
+主程式需正確的套件身分執行；直接啟動未封裝 EXE 會停止並提示。原生測試可在未封裝環境獨立執行。本次v1.7.3 Windows GUI／MSVC／MSIX／WACK 驗證尚待執行，見 [測試清單](docs/V173_TESTING.md)。Submission 產生普通未簽署 MSIX，保留核發 Publisher，由 Partner Center 驗證後交由 Microsoft Store 簽署；本機開發簽署與正式提交分開。不得變更 Publisher 以使用 unsigned marker。
 
 [商店發布流程](docs/RELEASE.md)／[測試及移除項目對照](docs/STORE_TESTING.md)／[安全政策](SECURITY.md)。CI 保留 Server 2022 相容測試，Server 2025 執行封裝並記錄實際測試 kernel 的 MaxVersionTested；這不代表 Windows 11 GUI 或商店認證已通過。
 
