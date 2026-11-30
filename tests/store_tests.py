@@ -5,7 +5,7 @@ root=Path(__file__).resolve().parent.parent
 spec=importlib.util.spec_from_file_location('validator',root/'tools/Validate-Store.py');validator=importlib.util.module_from_spec(spec);spec.loader.exec_module(validator)
 expected={'name':'nyqvori1268.DesktopPet-','publisher':'CN=BC373215-0379-4233-BD59-678E1F73334B','publisherDisplayName':'nyqvori1268','displayName':'DesktopPet - 寵物鐘','family':'nyqvori1268.DesktopPet-_hv0fb76ej9ykc','storeId':'9PJX618SDX76'}
 assert validator.IDENTITY==expected
-assert 'VERSION 1.7.1' in (root/'CMakeLists.txt').read_text(encoding='utf-8')
+assert 'VERSION 1.7.2' in (root/'CMakeLists.txt').read_text(encoding='utf-8')
 # Synthetic staging exercises strict validation, including rejects. EXE is a
 # placeholder here: actual PE checks and MakeAppx run only on Windows in CI.
 with tempfile.TemporaryDirectory() as directory:
@@ -17,16 +17,16 @@ with tempfile.TemporaryDirectory() as directory:
         if source.is_file():shutil.copyfile(source,dest)
         else:assert name=='DesktopPet.exe';dest.write_bytes(b'portable-validator-fixture')
     text=(root/'store/AppxManifest.xml.in').read_text(encoding='utf-8')
-    replacements={'NAME':expected['name'],'PUBLISHER':expected['publisher'],'PUBLISHER_DISPLAY':expected['publisherDisplayName'],'DISPLAY':expected['displayName'],'VERSION':'1.7.1.0','MAX_VERSION_TESTED':'10.0.26100.0'}
+    replacements={'NAME':expected['name'],'PUBLISHER':expected['publisher'],'PUBLISHER_DISPLAY':expected['publisherDisplayName'],'DISPLAY':expected['displayName'],'VERSION':'1.7.2.0','MAX_VERSION_TESTED':'10.0.26100.0'}
     for key,value in replacements.items():text=text.replace('@'+key+'@',value)
     (stage/'AppxManifest.xml').write_text(text, encoding='utf-8')
     validator.validate(stage)
-    for bad in ['config.json','Updater.exe','custom-pets/a.gif','secret.pfx','tests.exe']:
+    for bad in ['config.json','Updater.exe','custom-pets/a.gif','secret.pfx','tests.exe','navigation/home.png']:
         path=stage/bad;path.parent.mkdir(exist_ok=True,parents=True);path.write_bytes(b'bad')
         try:validator.validate(stage);raise RuntimeError('unexpected package file accepted')
         except AssertionError:pass
         path.unlink()
-    for old,new in [('nyqvori1268.DesktopPet-','nyqvori1268.DesktopPet'),('1.7.1.0','1.5.5.0'),('Enabled="false"','Enabled="true"'),('10.0.26100.0','10.0.20348.0')]:
+    for old,new in [('nyqvori1268.DesktopPet-','nyqvori1268.DesktopPet'),('1.7.2.0','1.5.5.0'),('Enabled="false"','Enabled="true"'),('10.0.26100.0','10.0.20348.0')]:
         (stage/'AppxManifest.xml').write_text(text.replace(old,new), encoding='utf-8')
         try:validator.validate(stage);raise RuntimeError('wrong identity/version/startup/kernel accepted')
         except AssertionError:pass

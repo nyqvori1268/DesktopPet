@@ -1,0 +1,216 @@
+{
+  "source_zip": "DesktopPet_Animal_Icons_96px.zip",
+  "source_zip_sha256": "4952d22ff8df12a031273f2c9a103ce8f68b9852758deac3991c240307eb00fa",
+  "source": "User-supplied PNGs, integrated byte-for-byte per explicit maintainer request. No separate license document was included in the archive.",
+  "total_bytes": 89802,
+  "icons": [
+    {
+      "original": "cat.png",
+      "bytes": 12351,
+      "sha256": "b1785b11f08d689abf39462919db1fc1d5d696c66a69f765b2548cbeeb0e3cf0",
+      "format": "PNG",
+      "mode": "RGBA",
+      "size": [
+        96,
+        96
+      ],
+      "alpha_bounds": [
+        9,
+        8,
+        87,
+        88
+      ],
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "page_id": 0,
+      "page": "主頁",
+      "animal": "貓咪",
+      "path": "assets/icons/navigation/home.png",
+      "resource_id": 501
+    },
+    {
+      "original": "dog.png",
+      "bytes": 12216,
+      "sha256": "33d8bf495d519545fa18098d339806e50674b5b0830c468650706744e6c68aa4",
+      "format": "PNG",
+      "mode": "RGBA",
+      "size": [
+        96,
+        96
+      ],
+      "alpha_bounds": [
+        9,
+        8,
+        87,
+        88
+      ],
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "page_id": 1,
+      "page": "寵物管理",
+      "animal": "柴犬",
+      "path": "assets/icons/navigation/pets.png",
+      "resource_id": 502
+    },
+    {
+      "original": "rabbit.png",
+      "bytes": 9650,
+      "sha256": "1299529d042c4f02da4a31dfe9c526820af7ef3c8566308e21985c5d72f937bd",
+      "format": "PNG",
+      "mode": "RGBA",
+      "size": [
+        96,
+        96
+      ],
+      "alpha_bounds": [
+        15,
+        8,
+        80,
+        88
+      ],
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "page_id": 2,
+      "page": "自訂寵物",
+      "animal": "兔子",
+      "path": "assets/icons/navigation/custom.png",
+      "resource_id": 503
+    },
+    {
+      "original": "hamster.png",
+      "bytes": 12428,
+      "sha256": "648be5ba76f511df71821c3ae31564073944e4e069add74e1aae0987ccf107e4",
+      "format": "PNG",
+      "mode": "RGBA",
+      "size": [
+        96,
+        96
+      ],
+      "alpha_bounds": [
+        8,
+        8,
+        88,
+        87
+      ],
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "page_id": 3,
+      "page": "計時器",
+      "animal": "倉鼠",
+      "path": "assets/icons/navigation/timer.png",
+      "resource_id": 504
+    },
+    {
+      "original": "bird.png",
+      "bytes": 10063,
+      "sha256": "e15c07a53f72d600bf77f438dd8ed0bff05d535f139ff57d8739980cb5bcc1b8",
+      "format": "PNG",
+      "mode": "RGBA",
+      "size": [
+        96,
+        96
+      ],
+      "alpha_bounds": [
+        8,
+        10,
+        88,
+        85
+      ],
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "page_id": 4,
+      "page": "台詞設定",
+      "animal": "小鸚鵡",
+      "path": "assets/icons/navigation/dialogue.png",
+      "resource_id": 505
+    },
+    {
+      "original": "goldfish.png",
+      "bytes": 10559,
+      "sha256": "94c9f04c92b93b6ade20e098b284ec1bf07932122a57e87cf60a382bf5d1e3f2",
+      "format": "PNG",
+      "mode": "RGBA",
+      "size": [
+        96,
+        96
+      ],
+      "alpha_bounds": [
+        8,
+        16,
+        88,
+        79
+      ],
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "page_id": 5,
+      "page": "顯示與外觀",
+      "animal": "金魚",
+      "path": "assets/icons/navigation/appearance.png",
+      "resource_id": 506
+    },
+    {
+      "original": "panda.png",
+      "bytes": 12593,
+      "sha256": "b1a8fdf32b106ba8292d3d9003968b14d129d7e63acad78c9afca4a588438754",
+      "format": "PNG",
+      "mode": "RGBA",
+      "size": [
+        96,
+        96
+      ],
+      "alpha_bounds": [
+        10,
+        8,
+        86,
+        88
+      ],
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "page_id": 6,
+      "page": "一般設定",
+      "animal": "熊貓",
+      "path": "assets/icons/navigation/settings.png",
+      "resource_id": 507
+    },
+    {
+      "original": "penguin.png",
+      "bytes": 9942,
+      "sha256": "5d6993cc8614a6f4042ff835446c5de2301238d68a32db04a23385c841c38ac4",
+      "format": "PNG",
+      "mode": "RGBA",
+      "size": [
+        96,
+        96
+      ],
+      "alpha_bounds": [
+        8,
+        11,
+        88,
+        85
+      ],
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "page_id": 7,
+      "page": "關於",
+      "animal": "企鵝",
+      "path": "assets/icons/navigation/about.png",
+      "resource_id": 508
+    }
+  ]
+}

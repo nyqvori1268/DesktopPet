@@ -12,7 +12,7 @@ int main(){try{
  for(int width=1;width<=3000;++width)check(boundedComboWidth(width)==std::min(272,width),"combo capped in DIP with narrow window fallback");
  for(int extent:{0,20,800,4000})for(int viewport:{100,600,1000})for(int previous:{0,20,200,3900})check(restoredScroll(previous,extent,viewport)==std::clamp(previous,0,std::max(0,extent-viewport)),"apply scroll clamps to new extent");
  for(int dpi:{96,120,144,192,288,384})for(int scale:{50,75,100,150,200,300})for(int font=10;font<=24;++font)for(int style=0;style<12;++style){
-  int density=std::max(1,dpi*scale/100);auto insets=decorationInsets(style,density,false);auto speech=decorationInsets(style,density,true);auto m=nameplateMetrics(scale,dpi,0,font);
+  int density=dpi;auto insets=decorationInsets(style,density,false);auto speech=decorationInsets(style,density,true);auto m=nameplateMetrics(dpi,0,font);
   check(insets.x==int(std::ceil((style?28:12)*density/96.)),"horizontal ornament allowance retained");
   if(style){double old=std::ceil(14*density/96.);check(insets.y<old&&insets.y>=std::ceil(8*density/96.),"ornament vertical padding reduced without bitmap distortion");check(speech.y==old,"bubble insets remain unchanged");}
   m.padX=std::max(m.padX,insets.x);m.padY=std::max(m.padY,insets.y);

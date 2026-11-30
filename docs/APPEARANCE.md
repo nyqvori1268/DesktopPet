@@ -23,8 +23,20 @@
 
 點擊自訂動作卡片「預覽」會在大型預覽區播放目前草稿素材、顯示動作名稱，並將預覽區帶回可見範圍；切頁／關閉停止不必要動畫。單幀 PNG／GIF 保持靜態。其他卡片使用靜態縮圖。正式桌面寵物與計時器不受預覽影響。
 
-名牌裝飾上下 padding 由 14 降至 8 DIP（約 43%）；左右裝飾區維持。十二樣式共用 decoration 幾何與 insets；桌面裝飾按寵物比例計算有效 DPI，預覽使用設定中心 DPI，原版簡約桌面名牌保留舊幾何。原圖不變、字型不壓扁、不新增陰影。
+名牌裝飾上下 padding 由 14 降至 8 DIP（約 43%）；左右裝飾區維持。十二樣式共用 decoration 幾何與 insets；自1.7.2起桌面裝飾及預覽只使用各螢幕DPI，不再乘寵物倍率，原版簡約桌面名牌保留舊幾何。原圖不變、字型不壓扁、不新增陰影。
 
 Apply keeps the current page, style tab, selected card, logical focus and valid scroll position. More Settings opens Home initially and reuses an existing center without discarding drafts.
 
 「適用」はページ、スタイルタブ、選択、フォーカス、スクロール位置を保持します。「その他の設定」は既存の設定画面と未適用の変更を保持します。
+
+## 1.7.2 獨立大小 / Independent sizes / 独立サイズ
+
+寵物50–300%只影響動畫；名牌與泡泡分別使用自己的10–24 DIP字體。文字像素=使用者DIP字號×螢幕DPI/96，正常情況不受寵物大小影響。樣式外框依文字量測、字型內距與DPI固定裝飾計算，保留上下8 DIP裝飾留白。
+
+寵物縮放後以可見輪廓重新定位名牌／泡泡，尖尾朝向本體。相同文字／樣式／DPI且空間足夠時不重新量測或建立文字bitmap；跨DPI、改文字／樣式、改箭頭或真實工作區不足時才合理更新。極端空間不足仍保留既有縮字／隱藏安全備援，不回寫設定字號。
+
+設定中心採固定3/4展示比例，所有組件共同套用這個固定比例，另由寵物本體使用50–300%；不隨寵物倍率縮放文字，也不改寫使用者數值。360 DIP場景容納300%本體。套用、確定、取消及捲動／草稿機制保留。
+
+Pet size affects only the animation. Each font uses its own configured DIP size and Windows DPI. The fixed preview showcase zoom never changes saved values. Existing safe fitting applies only when actual space is insufficient.
+
+ペットサイズはアニメーション本体だけに適用します。名札と吹き出しはそれぞれのDIP設定とDPIに従います。プレビューの固定表示倍率は保存値を変更しません。

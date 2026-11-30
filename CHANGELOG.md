@@ -1,5 +1,22 @@
 # 更新紀錄
 
+## 1.7.2 — 2026-11-30
+
+- 追加桌面九項選單的「取消置頂／保持置頂」，三語動態文字，沿用Top命令立即同步本體／名牌／泡泡band，不改位置、焦點、動畫、台詞或計時；設定中心只同步top欄位，避免舊草稿覆蓋，通知區亦可操作。保留37項CTest並擴充既有選單／保存／草稿／原生Z-order測試。
+
+- 寵物大小、名牌字體、泡泡字體完全獨立；名牌字型／內距／裝飾／預留高度移除寵物倍率，保留DPI及v1.7.1精簡留白。
+- 名牌raster快取不再包含寵物倍率；套用單純寵物縮放不強制失效文字bitmap；泡泡未受空間限制且仍容納得下時重用raster。
+- 預覽以固定3/4展示比例繪製整個場景，只有寵物本體使用50–300%；預留360 DIP場景容納300%，名牌與泡泡位置跟隨本體邊界，草稿與正式設定值不變。
+- 修正APPLY.ps1的LF／CRLF誤判：SHA256先驗證，僅標示為文字的檔案允許依Git attributes比較正規化blob；binary與-text仍需逐位元組SHA256，拒絕實際內容／BOM／CR-only／自訂filter差異。新增* text=auto，保留assets與原data的-text。
+- 追加八張使用者原始96×96 RGBA PNG導覽圖示，固定24 DIP、固定頁面ID、嵌入資源與有界快取，保留原色與原向量備援；原238hash保留，完整清單246項；封裝新增staged/unpacked EXE內資源驗證。
+- 保留schema2、25個身分、238個素材基準、Store Identity與既有31個CTest；更新舊「字體隨寵物成長」行為斷言為獨立字體，其他安全／排版／20輪資源測試門檻不變。
+- 新增可攜式幾何／資料相容、PowerShell真實正反案例及Windows實際raster／快取回歸測試。產品1.7.2／MSIX1.7.2.0；Windows實機與封裝驗證待執行。
+
+English: Pet size, nameplate font and bubble font now scale independently. Text and frames use their own settings and Windows DPI; normal resizing reuses cached text rasters. Git-aware text verification accepts legal LF/CRLF while binary and real content changes remain strict failures.
+
+日本語：ペットサイズ、名札フォント、吹き出しフォントを独立化。文字と枠は各設定とWindows DPIのみで計算し、通常のサイズ変更ではキャッシュを再利用。適用スクリプトはGit属性に従ってLF/CRLFを検証し、バイナリと内容の変更は厳密に拒否します。
+
+
 ## 1.7.1 — 2026-11-30
 
 - 精修十二種名牌的垂直留白，依寵物比例與 DPI 重算裝飾，不壓縮文字或外框 bitmap；原版簡約保留既有桌面外觀。

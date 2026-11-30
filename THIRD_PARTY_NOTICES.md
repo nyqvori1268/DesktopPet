@@ -33,3 +33,7 @@ The 1.7.0 nameplates, speech-bubble frames and navigation marks are original pro
 ## DesktopPet 1.7.1 navigation drawings
 
 The eight geometric animal line drawings in `src/animal_icons.h` are original DesktopPet code distributed under the project MIT LICENSE. No third-party animal image, emoji, character asset or font glyph is used. Source integrity is recorded in `docs/V171_ICON_INTEGRITY.json`; the original 238 asset/data hashes remain unchanged.
+
+## DesktopPet 1.7.2 supplied navigation PNGs
+
+Eight 96x96 RGBA PNGs in assets/icons/navigation were supplied by the user in DesktopPet_Animal_Icons_96px.zip and included unchanged under the maintainer's explicit instruction for DesktopPet distribution. No separate license text accompanied the ZIP; this notice records provenance and does not assert third-party authorship or additional licensing terms. Original filenames, exact byte hashes, dimensions and page mapping are in docs/NAVIGATION_ICONS.json and docs/NAVIGATION_ICONS.md. The existing MIT vector icons remain as the safe fallback. The original 238 asset/data hash entries are unchanged; the eight new PNGs extend the full integrity list to 246 entries.

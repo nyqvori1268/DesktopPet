@@ -1,6 +1,6 @@
 # 1.6.0 起的 Microsoft Store 發行
 
-v1.6.0 已通過認證（維護者提供資訊）；v1.7.0 已進行 Package Flight 測試，v1.7.1 待私人測試驗收。此文件是操作流程，**不是已上架、封裝成功或通過認證的聲明**。歷史 Portable Release／Tag 保留於 GitHub，不修改其金鑰、Secrets、Variables 或資產。
+v1.6.0 已通過認證（維護者提供資訊）；v1.7.0 已進行 Package Flight 測試，v1.7.1 已於商店正式發布（維護者提供），v1.7.2 待驗收。此文件是操作流程，**不是已上架、封裝成功或通過認證的聲明**。歷史 Portable Release／Tag 保留於 GitHub，不修改其金鑰、Secrets、Variables 或資產。
 
 ## 身分與版本
 
@@ -15,7 +15,7 @@ v1.6.0 已通過認證（維護者提供資訊）；v1.7.0 已進行 Package Fli
 | Package Family | nyqvori1268.DesktopPet-_hv0fb76ej9ykc |
 | Store ID | 9PJX618SDX76 |
 
-Identity 尾端連字號不可移除。產品版本只有 CMake 的 `project(... VERSION ...)` 一個來源；RC、關於介面使用生成的 build_config；MSIX 由產品版附加 `.0`，本次 `1.7.1.0`，x64。不得使用特殊 unsigned marker 修改 Publisher。
+Identity 尾端連字號不可移除。產品版本只有 CMake 的 `project(... VERSION ...)` 一個來源；RC、關於介面使用生成的 build_config；MSIX 由產品版附加 `.0`，本次 `1.7.2.0`，x64。不得使用特殊 unsigned marker 修改 Publisher。
 
 ## 建置及驗證
 
@@ -24,7 +24,7 @@ Identity 尾端連字號不可移除。產品版本只有 CMake 的 `project(...
 3. `ctest --test-dir build -C Release --output-on-failure`、`./tools/Test-PE.ps1`。保留 `/MT`、ASLR、DEP、CFG、GS 及 System32 DLL 政策。審閱 EXE SHA-256。
 4. `./tools/Package-Store.ps1 -Mode Submission`。腳本重新執行 CTest、PE 與敏感資料檢查，以 Windows SDK MakeAppx 正常驗證／封裝／解包，再驗證身分、版本、能力、固定內容白名單與逐檔雜湊。遇錯即停，不使用 `/nv`。
 5. MinVersion 固定 `10.0.22000.0`（Windows 11）。MaxVersionTested 取執行這批測試的實際 OS kernel，未提供第四段時為 `.0`；低於最低版禁止打包。CI 的 Server 2022 只驗證相容性；Server 2025 負責封裝。Server 測試不代表 Windows 11 GUI／DWM／多螢幕或商店認證。
-6. 產物為 `dist/DesktopPet-1.7.1.0-submission.msix` 及 `.sha256`，無 Portable ZIP、Updater、測試 EXE、使用者資料或來源圖集。隨附 Runtime 為靜態 C++ CRT，Windows 系統元件由 OS 提供。
+6. 產物為 `dist/DesktopPet-1.7.2.0-submission.msix` 及 `.sha256`，無 Portable ZIP、Updater、測試 EXE、使用者資料或來源圖集。隨附 Runtime 為靜態 C++ CRT，Windows 系統元件由 OS 提供。
 
 腳本使用新建的 GUID 暫存目錄，不遞迴刪除任何任意資料夾；成功及失敗均輸出／保留其位置供檢查，確認後只刪除這些明確路徑。該目錄沒有使用者設定。
 

@@ -48,15 +48,15 @@ int wmain(){try{require(secureDllLoading(),"secure DLL loading preserved");SetPr
   setUILanguage(Language(language));c.setLanguage(Language(language));
   for(int scale:{50,75,100,150,200,300})for(int dpi:{96,120,144,192,288,384})for(auto text:{"中文日文混合","あいうえおか","WWWWWWWWWWWW","Blue Dolphin"}){
    c.scale=scale;c.rename(text);
-   auto m=nameplateMetrics(scale,dpi);
+   auto m=nameplateMetrics(dpi);
    Gdiplus::Bitmap sample(1,1,PixelFormat32bppPARGB);Gdiplus::Graphics graphics(&sample);
    graphics.SetPageUnit(Gdiplus::UnitPixel);graphics.SetTextRenderingHint(Gdiplus::TextRenderingHintAntiAliasGridFit);
    Gdiplus::StringFormat format;format.SetFormatFlags(Gdiplus::StringFormatFlagsNoWrap|Gdiplus::StringFormatFlagsMeasureTrailingSpaces);format.SetTrimming(Gdiplus::StringTrimmingNone);
    auto label=wide(text);Gdiplus::RectF measured;
    auto measure=[&]{Gdiplus::Font font(uiFontName(),float(m.font),Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);require(graphics.MeasureString(label.c_str(),int(label.size()),&font,Gdiplus::PointF(0,0),&format,&measured)==Gdiplus::Ok,"actual GDI+ text measurement");};
-   measure();while(m.font>1&&nameplateSize(measured.Width,measured.Height,m).w>work.w){m=nameplateMetrics(scale,dpi,m.font-1);measure();}
+   measure();while(m.font>1&&nameplateSize(measured.Width,measured.Height,m).w>work.w){m=nameplateMetrics(dpi,m.font-1);measure();}
    auto expected=nameplateSize(measured.Width,measured.Height,m);
-   const int gap=std::max(1,uiPixels(5*scale/100,dpi));
+   const int gap=std::max(1,uiPixels(5,dpi));
    auto fixture=nameplateTestPet(work,expected,gap);
    auto describe=[&]{std::cerr<<"INFO: language="<<language<<" scale="<<scale<<" dpi="<<dpi<<" name="<<text<<" font="<<m.font<<" label="<<expected.w<<"x"<<expected.h<<" gap="<<gap<<" work="<<work.x<<","<<work.y<<" "<<work.w<<"x"<<work.h;if(fixture)std::cerr<<" pet="<<fixture->x<<","<<fixture->y;std::cerr<<"\n";};
    if(!fixture){describe();require(false,"test desktop cannot accommodate the full measured label and pet fixture");}

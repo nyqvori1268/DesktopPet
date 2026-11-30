@@ -38,7 +38,9 @@ foreach ($pair in @(@('NAME',$identity.name),@('PUBLISHER',$identity.publisher),
 }
 [IO.File]::WriteAllText("$stage/AppxManifest.xml",$manifest,[Text.UTF8Encoding]::new($false))
 python tools/Validate-Store.py $stage
-if ($LASTEXITCODE) { throw 'Manifest/content validation failed.' }
+if ($LASTEXITCODE) { throw 'Staged package validation failed.' }
+& "$Build/Release/v172_navigation_tests.exe" "$stage/DesktopPet.exe" --resources-only
+if ($LASTEXITCODE) { throw 'Staged embedded navigation resources invalid.' }
 $stagedFiles=@(Get-ChildItem $stage -File -Recurse | ForEach-Object FullName)
 python tools/Check-Sensitive.py @stagedFiles
 if ($LASTEXITCODE) { throw 'Sensitive material in staged package.' }
@@ -56,6 +58,8 @@ if ($Mode -eq 'Development') {
 if ($LASTEXITCODE) { throw 'MakeAppx unpack failed.' }
 python tools/Validate-Store.py $unpack --unpacked
 if ($LASTEXITCODE) { throw 'Unpacked package validation failed.' }
+& "$Build/Release/v172_navigation_tests.exe" "$unpack/DesktopPet.exe" --resources-only
+if ($LASTEXITCODE) { throw 'Unpacked embedded navigation resources invalid.' }
 foreach ($file in $expected) { if ((Get-FileHash "$stage/$file" -Algorithm SHA256).Hash -cne (Get-FileHash "$unpack/$file" -Algorithm SHA256).Hash) { throw "Package content mismatch: $file" } }
 $hash=(Get-FileHash $output -Algorithm SHA256).Hash.ToLower()
 [IO.File]::WriteAllText("$output.sha256","$hash  $([IO.Path]::GetFileName($output))`n",[Text.UTF8Encoding]::new($false))

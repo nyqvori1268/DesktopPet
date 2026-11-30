@@ -1,0 +1,10 @@
+#pragma code_page(65001)
+// Fixed page IDs; original user PNG bytes are embedded, never regenerated.
+501 RCDATA "@CMAKE_CURRENT_SOURCE_DIR@/assets/icons/navigation/home.png"
+502 RCDATA "@CMAKE_CURRENT_SOURCE_DIR@/assets/icons/navigation/pets.png"
+503 RCDATA "@CMAKE_CURRENT_SOURCE_DIR@/assets/icons/navigation/custom.png"
+504 RCDATA "@CMAKE_CURRENT_SOURCE_DIR@/assets/icons/navigation/timer.png"
+505 RCDATA "@CMAKE_CURRENT_SOURCE_DIR@/assets/icons/navigation/dialogue.png"
+506 RCDATA "@CMAKE_CURRENT_SOURCE_DIR@/assets/icons/navigation/appearance.png"
+507 RCDATA "@CMAKE_CURRENT_SOURCE_DIR@/assets/icons/navigation/settings.png"
+508 RCDATA "@CMAKE_CURRENT_SOURCE_DIR@/assets/icons/navigation/about.png"

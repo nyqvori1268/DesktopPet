@@ -1,6 +1,9 @@
 #pragma once
 #include "core.h"
 namespace pet {
+// Rebase only this externally changed field. Preserve an explicit local edit
+// and all unrelated drafts; an untouched checkbox follows the live preference.
+inline void syncCenterTopmost(Config&base,Config&draft,bool top){bool edited=draft.top!=base.top;base.top=top;if(!edited)draft.top=top;}
 // Merge only explicitly edited fields. Running timers, current position and
 // changes made via the notification-area quick menu are never stale-copied.
 inline Config mergeCenterSettings(const Config&base,const Config&draft,const Config&live){

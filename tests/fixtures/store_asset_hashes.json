@@ -236,5 +236,13 @@
   "assets/renewed/source/cats.png": "67734979c6417f3bd34f801ad1a0a75ef529bd1d6eb96b16a192dac463727e9a",
   "assets/renewed/source/dogs.png": "e2bf64dbb7673e8d2c21992f06399b920cd4aa10614a9ced885eda7c81d20587",
   "assets/renewed/source/panda.png": "8f5e1919989f53aa03145d02dc71c3647162295a969b46fcc0c1efe127c28aab",
-  "data/dialogue.json": "7674da07732c867d09a6b9aff1ef894d2706a58cc9155f79e951a537f08bc23a"
+  "data/dialogue.json": "7674da07732c867d09a6b9aff1ef894d2706a58cc9155f79e951a537f08bc23a",
+  "assets/icons/navigation/home.png": "b1785b11f08d689abf39462919db1fc1d5d696c66a69f765b2548cbeeb0e3cf0",
+  "assets/icons/navigation/pets.png": "33d8bf495d519545fa18098d339806e50674b5b0830c468650706744e6c68aa4",
+  "assets/icons/navigation/custom.png": "1299529d042c4f02da4a31dfe9c526820af7ef3c8566308e21985c5d72f937bd",
+  "assets/icons/navigation/timer.png": "648be5ba76f511df71821c3ae31564073944e4e069add74e1aae0987ccf107e4",
+  "assets/icons/navigation/dialogue.png": "e15c07a53f72d600bf77f438dd8ed0bff05d535f139ff57d8739980cb5bcc1b8",
+  "assets/icons/navigation/appearance.png": "94c9f04c92b93b6ade20e098b284ec1bf07932122a57e87cf60a382bf5d1e3f2",
+  "assets/icons/navigation/settings.png": "b1a8fdf32b106ba8292d3d9003968b14d129d7e63acad78c9afca4a588438754",
+  "assets/icons/navigation/about.png": "5d6993cc8614a6f4042ff835446c5de2301238d68a32db04a23385c841c38ac4"
 }
