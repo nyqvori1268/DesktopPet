@@ -1,4 +1,4 @@
-# DesktopPet 1.7.3 UI 與原創裝飾設計
+# DesktopPet 1.7.4 UI 與原創裝飾設計
 
 此交付是原生 Win32 程式實作，不是網頁或只能點選的概念稿。當前 Linux 環境不能執行 Windows GUI，因此沒有宣稱提供實際 Windows 操作截圖。使用者參考圖只提供配置方向，圖中第三方角色沒有被加入產品。
 
@@ -84,3 +84,10 @@ Config schema 1 明確遷移至 2；未知 schema 3 以上仍保留原始 bytes 
 1.7.2追加Top命令：沿用既有Top ID與top欄位，原生選單依目前偏好顯示指定三語啟用／停用動作。切換僅以SWP_NOMOVE/NOSIZE/NOACTIVATE/NOOWNERZORDER調整本體與兩配件的band，保留配件相對順序；不呼叫clampPosition或重設互動時鐘。設定中心只rebase置頂欄位，未編輯草稿跟隨外部值、明確本地編輯保留，其他草稿與控制項不重建。
 
 預覽採prepare/size/drawPrepared分離量測與繪製，兩張文字raster的cache key不含寵物倍率；最後呈現使用共同自適應group zoom。長文字先增高可捲動展示區以保留約80%以上字體展示，寬度不足才必要縮放。隱藏元件尺寸為零且不占gap；主頁／外觀／自訂／台詞四頁共用同一排版函式。WM_DRAWITEM僅配置GetClipBox可見區雙緩衝。
+
+
+## 1.7.4 局部捲動與延後套用
+
+wheel／scrollbar只更新scroll、SetScrollInfo與內容子控制項位置，使用positionContent；不呼叫完整layout、不觸碰navigation或footer。完整layout批次處理frame、footer及其按鈕，positionChild略過位置與尺寸相同的控制項；SWP_NOREDRAW／NOCOPYBITS後按區域invalidate，不使用ScrollWindowEx或高頻重畫timer。owner-draw將背景、PNG、縮圖及文字先畫至同尺寸compatible bitmap，再一次BitBlt，例外及失敗皆釋放DC／bitmap。預覽維持原有局部clip緩衝。
+
+Home的size／opacity控制項上限320 DIP並與數字框保持12 DIP距離；只改draft且同步兩端值，不layout或invalidate預覽。整體寵物預覽使用100%尺寸與100%整體alpha；名牌與泡泡自己的字號、配色及獨立alpha仍可預覽。只有Apply／OK更新桌面，Cancel丟棄。

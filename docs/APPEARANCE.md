@@ -35,10 +35,19 @@ Apply keeps the current page, style tab, selected card, logical focus and valid 
 
 寵物縮放後以可見輪廓重新定位名牌／泡泡，尖尾朝向本體。相同文字／樣式／DPI且空間足夠時不重新量測或建立文字bitmap；跨DPI、改文字／樣式、改箭頭或真實工作區不足時才合理更新。極端空間不足仍保留既有縮字／隱藏安全備援，不回寫設定字號。
 
-設定中心先以原設定字號量測並快取泡泡／名牌，取全動畫非透明聯集與寵物50–300%計算本體尺寸；將可見元件以8 DIP間距排成水平及垂直置中群組。主頁／外觀一般預覽232 DIP、卡片260 DIP，不再固定靠下或固定3/4倍率。長台詞先擴展可捲動高度，必要時才整組配合可用寬高展示，且不重設文字字號或任何保存值。隱藏元件連同相鄰多餘間距移除。右側控制項決定的最小高度仍保留；其他下方卡片、控制項與scroll extent依實際預覽高度重新定位。套用、確定、取消及捲動／草稿機制保留。
+設定中心先以原設定字號量測並快取泡泡／名牌，取全動畫非透明聯集與固定100%展示尺寸計算本體尺寸（自1.7.4起不跟隨寵物大小草稿）；將可見元件以8 DIP間距排成水平及垂直置中群組。主頁／外觀一般預覽232 DIP、卡片260 DIP，不再固定靠下或固定3/4倍率。長台詞先擴展可捲動高度，必要時才整組配合可用寬高展示，且不重設文字字號或任何保存值。隱藏元件連同相鄰多餘間距移除。右側控制項決定的最小高度仍保留；其他下方卡片、控制項與scroll extent依實際預覽高度重新定位。套用、確定、取消及捲動／草稿機制保留。
 
 Pet size affects only the animation. Each font uses its own configured DIP size and Windows DPI. The measured preview group is centered; adaptive presentation fitting never changes saved values. Existing safe fitting applies only when actual space is insufficient.
 
 ペットサイズはアニメーション本体だけに適用します。名札と吹き出しはそれぞれのDIP設定とDPIに従います。プレビューの固定表示倍率は保存値を変更しません。
 
 極長文字會優先加高預覽卡片，可能需要使用頁面捲動；不以任意截字掩蓋內容。兩個文字raster各受4M像素／2048 DIP高度上限保護，極端輸入仍沿用安全縮字備援。動畫雙緩衝只配置目前可見clip，避免長卡片每幀配置完整畫布。
+
+
+## 1.7.4 Apply-only pet controls / 適用後のペット設定
+
+設定中心的寵物大小及整體透明度只在套用／確定後更新桌面。預覽維持100%寵物與100%整體透明度；調整滑桿不改預覽幾何、不重建raster、不移動下方卡片。名牌／泡泡各自設定的字號、樣式與alpha預覽保留。兩組控制項寬度上限320 DIP，數字框相鄰，窄視窗依空間縮小，Windows DPI換算保留。
+
+Pet size and overall opacity in Settings Center are applied to the desktop only after Apply/OK. The showcase stays at 100% size and overall opacity; Cancel discards the draft. Each decoration retains its independent appearance preview.
+
+設定センターのペットサイズと全体の不透明度は、適用／OKでデスクトップに反映されます。プレビューは100%表示を保ち、キャンセルすると変更を破棄します。名札と吹き出しの個別設定プレビューは維持します。

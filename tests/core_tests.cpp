@@ -27,23 +27,23 @@ static void timerRegressions(){
    check(!t.tick(deadline-1)&&!t.pending,"snooze never early");
    check(t.tick(deadline)&&t.pending&&!t.snooze,"snooze delivered exactly at deadline");
    check(!t.tick(deadline),"no duplicate at same timestamp");
-   if(mode==Mode::Interval)check(t.due==phase,"defer retains interval phase");
-   t.acknowledge();check(!t.pending,"deferred reminder can be acknowledged");
+   if(mode==Mode::Interval)check(t.due==phase,"interval waits with no scheduled next round");
+   t.acknowledge(deadline);check(!t.pending,"deferred reminder can be acknowledged");
    t.defer(deadline,minutes);check(!t.pending&&t.tick(deadline+minutes*60),"reminder can be deferred again");
   }
  }
- // Interval rounds inside a snooze window merge into that one deferred reminder.
+ // Interval snooze postpones the current reminder; acknowledgment starts a new round.
  Timer t;t.mode=Mode::Interval;t.interval=60;t.start(1000);check(t.tick(1060),"short interval initial reminder");
- t.defer(1060,5);check(!t.tick(1120)&&t.due==1180&&!t.pending,"next round cannot interrupt snooze");
- check(!t.tick(1300)&&t.due==1360,"multiple covered rounds advance silently");
- check(t.tick(1360)&&t.due==1420&&!t.snooze,"coincident snooze and round fire once");
- check(!t.tick(1360),"coincident timestamp not repeated");t.acknowledge();check(t.tick(1420),"next original round retained");
- t.defer(1420,5);check(t.tick(5000)&&t.due==5020&&!t.snooze,"wake after overlapping deadlines coalesces once");
+ t.defer(1060,5);check(!t.tick(1120)&&t.due==0&&!t.pending,"next round cannot interrupt snooze");
+ check(!t.tick(1300)&&t.due==0,"snooze never schedules another interval");
+ check(t.tick(1360)&&t.due==0&&!t.snooze,"snooze delivers once and waits for acknowledgment");
+ check(!t.tick(1360),"coincident timestamp not repeated");t.acknowledge(1360);check(t.tick(1420),"full next interval starts at acknowledgment");
+ t.defer(1420,5);check(t.tick(5000)&&t.due==0&&!t.snooze,"wake after a snooze delivers once then waits");
  check(!t.tick(5000),"wake does not replay overdue rounds");
  t.stop();t.interval=180;t.start(1000);check(t.tick(1180),"offset interval first round");
- t.defer(1180,5);check(!t.tick(1360)&&t.due==1540,"round before nonaligned snooze is merged");
- check(t.tick(1480)&&t.due==1540,"nonaligned snooze deadline delivered");
- t.acknowledge();check(t.tick(1540),"round after snooze not lost or phase shifted");
+ t.defer(1180,5);check(!t.tick(1360)&&t.due==0,"no interval begins before a nonaligned snooze");
+ check(t.tick(1480)&&t.due==0,"nonaligned snooze deadline delivered");
+ t.acknowledge(1500);check(!t.tick(1679)&&t.tick(1680),"full interval follows delayed confirmation of snooze");
  // Pausing a deferred single task must not resurrect its consumed due timestamp.
  for(auto mode:{Mode::Countdown,Mode::Alarm}){
   Timer single;single.mode=mode;single.interval=10;single.start(1000);auto first=single.due;
@@ -63,10 +63,24 @@ static void timerRegressions(){
  // Existing JSON fields suffice for update/restart recovery during a snooze.
  t.mode=Mode::Interval;t.interval=60;t.start(1000);t.tick(1060);t.defer(1060,10);
  Timer restored;restored.load(Json::parse(t.json().dump()),true);
- check(!restored.tick(1600)&&restored.tick(1660)&&restored.due==1720,"restore keeps snooze and original phase");
+ check(!restored.tick(1600)&&restored.tick(1660)&&restored.due==0,"restore keeps snooze and waits for acknowledgment");
  auto legacyOverlap=t.json();legacyOverlap["pending"]=true;restored.load(legacyOverlap,true);
  check(!restored.pending&&!restored.tick(1600)&&restored.tick(1660),"legacy overlap pending merges into existing snooze");
  restored.stop();check(!restored.tick(9999),"stop cancels deferred reminder");
+ // A long wait, pause, restart and multiple queued modes must never start early.
+ for(int step:{1,60,1800,86400}){
+  Timer interval;interval.mode=Mode::Interval;interval.interval=step;interval.start(1000);
+  check(interval.tick(1000+step)&&interval.pending&&interval.due==0,"interval consumes due and waits");
+  for(int n=1;n<=20;++n)check(!interval.tick(1000+step+n*86400)&&interval.due==0,"unattended pending interval has no second round");
+  Timer reloaded;reloaded.load(interval.json(),true);check(reloaded.pending&&reloaded.due==0,"pending restart remains unscheduled");
+  reloaded.acknowledge(2000000);check(reloaded.due==2000000+step&&!reloaded.pending,"confirmation sets exact full next duration");
+  reloaded.acknowledge(2000001);check(reloaded.due==2000000+step,"duplicate confirmation cannot shift deadline");
+  check(!reloaded.tick(2000000+step-1)&&reloaded.tick(2000000+step),"next round fires at acknowledgment plus interval");
+  reloaded.defer(3000000,17);check(reloaded.due==0&&!reloaded.tick(3001019)&&reloaded.tick(3001020),"custom snooze postpones only current reminder");
+  reloaded.pause(3001021);reloaded.acknowledge(3002000);check(!reloaded.paused&&reloaded.due==3002000+step,"confirming a paused pending reminder restarts one full round");
+ }
+ Timer legacyPending;auto previous=t.json();previous["pending"]=true;previous["snooze"]=0;previous["due"]=999999;legacyPending.load(previous,true);check(legacyPending.pending&&legacyPending.due==0,"old fixed-phase pending snapshot safely normalizes");
+ TimerModes queued;queued.at(Mode::Interval).interval=60;queued.at(Mode::Interval).start(1000);queued.at(Mode::Countdown).interval=60;queued.at(Mode::Countdown).start(1000);queued.tick(1060);queued.acknowledge(5000);check(queued.front()==1&&queued.at(Mode::Interval).due==0,"confirming countdown cannot release waiting interval");queued.acknowledge(9000);check(!queued.pending()&&queued.at(Mode::Interval).due==9060,"queued interval starts only on its own confirmation");
  // UI and core share the same interval bound; other modes keep seven days.
  check(Timer::maxInterval(Mode::Interval)==86400&&Timer::maxInterval(Mode::Countdown)==604800,"mode-specific limits");
  for(int duration:{0,1,86399,86400,86401,86460,90000,604800}){
@@ -176,7 +190,7 @@ int main(){try{
  rejects([]{Json::parse(std::string("\"\xc0\xaf\""));},"invalid raw UTF8 rejected");check(clipUtf8("小橘",4)=="小","UTF8 safe truncation");
  Config c;check(c.pet==0&&c.coat==0&&c.name=="小橘"&&!c.timer.running,"defaults");Json bad;bad["scale"]=1e20;bad["opacity"]=-1;bad["timer"]["interval"]=0;bad["timer"]["running"]=true;c.load(bad,false);check(c.scale==300&&c.opacity==20&&c.timer.interval==1&&!c.timer.running,"config clamp and normal launch stops task");c.timer.interval=300;c.timer.start(1000);c.timer.pending=true;Config r;r.load(Json::parse(c.json().dump()),true);check(r.timer.running&&r.timer.pending&&r.timer.due==1300,"cross-update state roundtrip");Json future;future["schema"]=99;Config untouched;untouched.load(future,true);check(untouched.name=="小橘","future schema safe default");
  Timer t;t.interval=60;t.start(1000);check(!t.tick(1059),"countdown before deadline");check(t.tick(1060)&&t.pending&&t.due==0,"countdown at deadline");check(!t.tick(2000)&&!t.running,"single task completes and stops");t.acknowledge();check(!t.pending,"acknowledge");t.start(1000);t.pause(1020);check(!t.tick(9999)&&t.remaining==40,"pause");t.resume(2000);check(t.due==2040&&t.tick(2040),"resume");t.defer(2040,5);check(!t.tick(2339)&&t.tick(2340),"snooze countdown");
- t.mode=Mode::Interval;t.interval=1800;t.start(1000);check(t.tick(10000)&&t.due==11800,"sleep catchup retains phase");check(!t.tick(10001),"no catchup storm");auto phase=t.due;t.defer(10001,5);check(t.tick(10301)&&t.due==phase,"snooze preserves interval");t.stop();check(!t.running&&!t.pending&&!t.snooze,"stop clears state");
+ t.mode=Mode::Interval;t.interval=1800;t.start(1000);check(t.tick(10000)&&t.due==0,"sleep catchup delivers once and waits for acknowledgment");check(!t.tick(10001),"no catchup storm");auto phase=t.due;t.defer(10001,5);check(t.tick(10301)&&t.due==phase,"snooze leaves next interval unscheduled");t.stop();check(!t.running&&!t.pending&&!t.snooze,"stop clears state");
  auto base=local(now());base.tm_hour=8;base.tm_min=0;base.tm_sec=0;base.tm_isdst=-1;auto morning=Seconds(std::mktime(&base));t.mode=Mode::Alarm;t.alarmHour=9;t.alarmMinute=30;t.repeat=0;t.start(morning);check(local(t.due).tm_hour==9&&local(t.due).tm_min==30&&t.due>morning,"local one-shot alarm");check(t.tick(t.due)&&!t.due,"single alarm only once");t.repeat=1;t.start(morning);auto first=t.due;check(t.tick(first+3*86400)&&t.due>first+3*86400,"daily sleep correction");t.repeat=2;t.weekdays=1<<1;t.start(morning);check(local(t.due).tm_wday==1,"specified weekday");
  Sprite sp;std::set<uint32_t> identities;for(int pet=0;pet<2;++pet)for(int coat=0;coat<5;++coat){sp.make(pet,coat,Action::Idle,0);identities.insert(crc32(reinterpret_cast<unsigned char*>(sp.pixels.data()),sp.pixels.size()*4));for(int a=0;a<=int(Action::Remind);++a){sp.make(pet,coat,Action(a),1.3);int opaque=0;for(auto p:sp.pixels){check(p==0||(p>>24)==255,"sprite alpha");if(p)++opaque;}check(opaque>200&&opaque<1800,"visible pixel sprite");}}check(identities.size()==10,"ten distinct coats");sp.make(0,0,Action::Idle,0);auto cat=sp.pixels;sp.make(1,0,Action::Idle,0);int silhouettes=0;for(size_t i=0;i<cat.size();++i)if(bool(cat[i])!=bool(sp.pixels[i]))++silhouettes;check(silhouettes>15,"different silhouettes");Spring spring;spring.drag(120,-90);for(int i=0;i<500;++i)spring.step(.016);check(!spring.moving()&&std::abs(spring.x-1)<.001,"spring settles");
  std::mt19937 rng(7);for(int i=0;i<2000;++i){std::string input;for(unsigned n=static_cast<unsigned>(rng()%90);n;--n)input+=char(rng()%128);try{Json::parse(input);}catch(const std::runtime_error&){} }check(crc32(reinterpret_cast<const unsigned char*>("123456789"),9)==0xcbf43926,"CRC vector");std::cout<<"PASS: "<<checks<<" checks; JSON/config/timers/alarm/sprites/spring\n";return 0;

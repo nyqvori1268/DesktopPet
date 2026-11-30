@@ -28,6 +28,9 @@ inline float preferredPreviewHeight(float width,float availableHeight,PreviewSiz
  float minimum=previewVisible(bubble)&&previewVisible(nameplate)?232*dip:128*dip;
  return std::max(minimum,std::min(desired,std::max(softLimit,readableHeight)));
 }
+// Fixed presentation; desktop size/opacity are Apply-only draft fields.
+inline constexpr int centerPetScale=100,centerPetOpacity=100;
+inline int boundedPetSliderWidth(int available){return std::max(1,std::min(320,available));}
 inline int boundedComboWidth(int available){return std::max(1,std::min(272,available));}
 inline int restoredScroll(int previous,int extent,int viewport){return std::clamp(previous,0,std::max(0,extent-viewport));}
 }

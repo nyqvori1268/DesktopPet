@@ -60,7 +60,7 @@ struct App{
  void speak(const std::wstring&s){if(menuOpen||hasReminder())return;speechIsDialogue=false;speech=s;bubbleEnd=GetTickCount64()+c.appearance().seconds*1000;placeBubble();}
  void interact(Action a,const std::string&state,int ms=2400){if(menuOpen)return;lastInput=GetTickCount64();if(hasReminder()||dragging)return;action=a;actionEnd=lastInput+(c.pet==2?custom.duration(a,unsigned(ms)):oceanSpecies(c.pet)?ocean.duration(a,unsigned(ms)):unsigned(ms));speakDialogue(state);scheduleFrame();}
  void reminder(){if(dragging||menuOpen){reminderQueued=true;return;}reminderQueued=false;action=Action::Remind;actionEnd=GetTickCount64()+1800;speechIsDialogue=false;speech=std::wstring(tw(modeLabel(reminderTask().mode)))+L" · "+wide(reminderTask().title)+L"\n"+(reminderTask().text.empty()?say("remind"):wide(reminderTask().text))+L"\n"+tw(TextId::ReminderConfirmHint);bubbleEnd=0;placeBubble();tray();scheduleFrame();}
- void acknowledge(){c.timers.acknowledge();refreshReminders();if(!hasReminder()){action=Action::Happy;actionEnd=GetTickCount64()+1500;}scheduleFrame();}
+ void acknowledge(){c.timers.acknowledge(now());refreshReminders();if(!hasReminder()){action=Action::Happy;actionEnd=GetTickCount64()+1500;}scheduleFrame();}
  void defer(int minutes){c.timers.defer(now(),minutes);refreshReminders();scheduleFrame();}
  void scheduleFrame(){if(hidden()){KillTimer(window,2);return;}UINT ms=(dragging?16:spring.moving()?25:action==Action::Sleep?(c.pet==2?250:500):83);SetTimer(window,2,ms,nullptr);}
  void loadOcean(){
@@ -207,10 +207,10 @@ struct App{
   try{
   HMENU m=CreatePopupMenu();auto add=[&](UINT id,const wchar_t*s,UINT flags=0){AppendMenuW(m,MF_STRING|flags,id,s);};
   if(fromTray){add(OpenCenter,tw(TextId::MoreSettings));add(Visibility,manualHidden?tw(TextId::S152):tw(TextId::S153));add(Top,tw(c.top?TextId::DisableTopmost:TextId::EnableTopmost));add(Pass,tw(TextId::S151),c.pass?MF_CHECKED:0);
-   if(hasReminder()){add(Acknowledge,tw(TextId::S114));add(Snooze5,tw(TextId::S115));add(Snooze10,tw(TextId::S116));add(Snooze15,tw(TextId::S117));add(SnoozeCustom,tw(TextId::S118));}
-   AppendMenuW(m,MF_SEPARATOR,0,nullptr);add(Exit,tw(TextId::S159));
+   if(hasReminder())appendReminderMenu(m,{Acknowledge,Snooze5,Snooze10,Snooze15,SnoozeCustom});
+   if(!hasReminder())AppendMenuW(m,MF_SEPARATOR,0,nullptr);add(Exit,tw(TextId::S159));
   }else{
-   DestroyMenu(m);m=buildDesktopPetMenu(c,{Quick0,Profile0,Size,Opacity,Visibility,Top,Pass,OpenCenter,Exit});
+   DestroyMenu(m);const ReminderMenuCommands reminderIds{Acknowledge,Snooze5,Snooze10,Snooze15,SnoozeCustom};m=buildDesktopPetMenu(c,{Quick0,Profile0,Size,Opacity,Visibility,Top,Pass,OpenCenter,Exit},hasReminder()?&reminderIds:nullptr);
   }
   UINT id=trackPetPopup(menuLayer,window,c.top,m,p);DestroyMenu(m);if(id)command(id);
   }catch(...){finish();throw;}

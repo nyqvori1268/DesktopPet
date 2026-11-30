@@ -12,7 +12,7 @@ assert 'if(themeChanged){nameplate.invalidate();bubbleRenderer.invalidate();}siz
 assert 'spaceConstrained' in bubble and '!spaceConstrained&&height<=maximumHeight' in bubble
 assert 'layoutPreviewGroup(' in center and 'preparePreview(' in center
 assert 'constexpr float showcase=' not in center and 'petY=h-' not in center
-assert 'previewPetExtent(draft.scale,dpi)' in center and 'GetClipBox' in center
+assert 'previewPetExtent(centerPetScale,dpi)' in center and 'GetClipBox' in center
 for name in ['tests/v170_windows_tests.cpp','tests/v171_windows_tests.cpp']:
  s=read(name);assert 'pass<21' in s and '+8' in s and '[GDI TRACE]' in s
 assert {'* text=auto','assets/** -text','data/dialogue.json -text'}<=set(read('.gitattributes').splitlines())
@@ -21,7 +21,7 @@ assert '--no-pager @args' in a and '$LASTEXITCODE -ne 0' in a
 assert "if ($Mode -ne 'git-text') { throw" in a and 'hash-object "--path=$Relative"' in a
 assert "'filter', 'working-tree-encoding'" in a and 'Canonical text content mismatch' in a
 assert 'reset --hard' not in a and 'git clean' not in a
-assert 'VERSION 1.7.3' in read('CMakeLists.txt')
+assert 'VERSION 1.7.4' in read('CMakeLists.txt')
 baseline=json.loads(read('tests/fixtures/store_asset_hashes.json'));assert len(baseline)==246
 for p,digest in baseline.items():assert hashlib.sha256((r/p).read_bytes()).hexdigest()==digest,p
 print('PASS v172 independent raster keys/DPI-only geometry, measured centered preview, unchanged stress guards, strict Git normalization and246 exact assets')
@@ -41,5 +41,17 @@ apply_script=(r/"tools/Apply-Increment.ps1").read_text(encoding="utf-8")
 assert 'if ($Head -ne $Base)' in apply_script and 'merge-base --is-ancestor $Base $Remote' in apply_script
 assert '$Head -ne $Base -or $Remote -ne $Base' not in apply_script
 
-assert "4bf76a6f10d1cec0b6589ff63b99a0de54fe0ace" in apply_script
-assert "DesktopPet-1.7.3.patch" in apply_script and "DesktopPet-1.7.2.patch" not in apply_script
+assert "9b7cc3ad67611f8bb86f50b63c4f32c6465e5b1b" in apply_script
+assert "DesktopPet-1.7.4.patch" in apply_script and "DesktopPet-1.7.2.patch" not in apply_script
+
+# v1.7.4: content-only scrolling, buffered complete owner draw and Apply-only sizing.
+wheel=center.split('if((m==WM_VSCROLL||m==WM_MOUSEWHEEL)',1)[1].split('if(m==WM_GETMINMAXINFO)',1)[0]
+assert 'positionContent();' in wheel and 'layout();' not in wheel
+moving=center.split('void positionContent()',1)[1].split('void refreshStatus()',1)[0]
+assert 'RDW_ALLCHILDREN' in moving and 'RedrawWindow(window' not in moving and 'footer' not in moving and 'nav[' not in moving
+assert 'auto buffered=*item' in center and 'drawItem(&buffered);BitBlt' in center and 'catch(...){release();throw;}' in center
+assert 'if(preview&&id!=121&&id!=124)' in center and 'boundedPetSliderWidth(body-112)' in center
+assert 'draft.opacity' not in center.split('void paintPreview(',1)[1].split('void drawItem(',1)[0]
+assert 'previewPetExtent(draft.scale' not in center
+assert 'appendReminderMenu' in main and 'hasReminder()?&reminderIds:nullptr' in main
+assert 'c.timers.acknowledge(now())' in main

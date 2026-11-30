@@ -1,8 +1,16 @@
 # DesktopPet - 寵物鐘
 
-DesktopPet 1.7.3 是免費、MIT 開源、完全無聲的原生 Windows 11 x64 桌面寵物。22 款內建外觀、三組自訂 PNG／GIF 寵物、三語介面及台詞、名牌、大小／透明度滑桿、三種並行計時器均保留。無廣告、帳號、遙測或線上翻譯，核心功能離線使用。
+DesktopPet 1.7.4 是免費、MIT 開源、完全無聲的原生 Windows 11 x64 桌面寵物。22 款內建外觀、三組自訂 PNG／GIF 寵物、三語介面及台詞、名牌、大小／透明度滑桿、三種並行計時器均保留。無廣告、帳號、遙測或線上翻譯，核心功能離線使用。
 
 自 1.6.0 起，正式發行僅透過 Microsoft Store；GitHub 提供原始碼及問題回報，舊版 Release／Tag 屬歷史發行，不再建立新版 Portable ZIP 或自建更新包。**v1.6.0 已通過認證（依維護者提供資訊）；v1.7.0 已進行 Microsoft Store Package Flight 實機測試；v1.7.1 已正式於 Microsoft Store 發布（維護者提供資訊）；v1.7.2 已完成 Commit／Push、MSIX 建置與 Windows 實機測試（維護者提供資訊）；v1.7.3 待驗收。** 可由程式選單「在 Microsoft Store 中查看」開啟產品 `9PJX618SDX76`，下載及更新均由商店處理。
+
+## 1.7.4 提醒及設定中心穩定性
+
+提醒到期時，寵物及泡泡右鍵提供確認、延後5／10／15分鐘或自訂時間；沒有提醒時保留九項精簡選單。循環提醒等使用者確認後才開始完整下一輪，延後只延後當前提醒；日曆鬧鐘仍按原設定排程。三組計時器保持獨立。
+
+設定中心捲動只移動內容區，不重排或重畫左方導覽與底部。寵物卡片、導覽及底部按鈕以完整緩衝繪製；縮放時批次定位避免舊像素拷貝。寵物大小／整體透明度只改草稿，按套用或確定後更新桌面，取消不保存；預覽固定100%大小與100%整體透明度，不再隨這兩組滑桿改變。滑桿上限320 DIP，輸入框緊鄰，窄視窗安全縮小。
+
+本次Windows實機視覺／資源／MSIX尚待驗證，清單見 [V174_TESTING.md](docs/V174_TESTING.md)。
 
 ## 1.7.3 緊湊預覽
 
@@ -54,7 +62,7 @@ ctest --test-dir build -C Release --output-on-failure
 ./tools/Package-Store.ps1 -Mode Submission
 ```
 
-主程式需正確的套件身分執行；直接啟動未封裝 EXE 會停止並提示。原生測試可在未封裝環境獨立執行。本次v1.7.3 Windows GUI／MSVC／MSIX／WACK 驗證尚待執行，見 [測試清單](docs/V173_TESTING.md)。Submission 產生普通未簽署 MSIX，保留核發 Publisher，由 Partner Center 驗證後交由 Microsoft Store 簽署；本機開發簽署與正式提交分開。不得變更 Publisher 以使用 unsigned marker。
+主程式需正確的套件身分執行；直接啟動未封裝 EXE 會停止並提示。原生測試可在未封裝環境獨立執行。本次v1.7.4 Windows GUI／MSVC／MSIX／WACK 驗證尚待執行，見 [測試清單](docs/V174_TESTING.md)。Submission 產生普通未簽署 MSIX，保留核發 Publisher，由 Partner Center 驗證後交由 Microsoft Store 簽署；本機開發簽署與正式提交分開。不得變更 Publisher 以使用 unsigned marker。
 
 [商店發布流程](docs/RELEASE.md)／[測試及移除項目對照](docs/STORE_TESTING.md)／[安全政策](SECURITY.md)。CI 保留 Server 2022 相容測試，Server 2025 執行封裝並記錄實際測試 kernel 的 MaxVersionTested；這不代表 Windows 11 GUI 或商店認證已通過。
 

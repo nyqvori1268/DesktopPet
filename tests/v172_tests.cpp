@@ -8,6 +8,9 @@ using namespace pet;
 static unsigned checks=0;
 static void require(bool ok,const char*why){++checks;if(!ok)throw std::runtime_error(why);}
 int main(){try{
+ // Apply-only controls keep a fixed normalized preview and bounded row width.
+ require(centerPetScale==100&&centerPetOpacity==100,"center preview ignores desktop size and opacity");
+ for(int available:{1,160,320,480,1200})require(boundedPetSliderWidth(available)==std::min(320,available),"pet sliders stay bounded and shrink in narrow windows");
  // Measured preview behavior replaces the old fixed-showcase/offset contract.
  for(int dpi:{96,120,144,192,288,384})for(int scale:{50,75,100,150,200,300})for(int mask=0;mask<4;++mask)for(bool longText:{false,true})for(auto contour:{std::pair<int,int>{80,80},{40,80},{80,32}}){
   float d=float(dpi)/96;auto pet=previewPetSize(previewPetExtent(scale,dpi),contour.first,contour.second);pet.w*=1.02f;pet.h*=1.02f;PreviewSize bubble=mask&1?PreviewSize{180*d,(longText?180.f:48.f)*d}:PreviewSize{};PreviewSize name=mask&2?PreviewSize{(longText?210.f:96.f)*d,32*d}:PreviewSize{};

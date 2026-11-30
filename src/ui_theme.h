@@ -6,7 +6,7 @@
 #include <uxtheme.h>
 namespace pet {
 inline std::wstring controlText(HWND control){int length=GetWindowTextLengthW(control);std::wstring text(size_t(length)+1,0);GetWindowTextW(control,text.data(),length+1);text.resize(length);return text;}
-inline void positionChild(HDWP&batch,HWND child,int x,int y,int width,int height){if(!child)return;constexpr UINT flags=SWP_NOZORDER|SWP_NOACTIVATE|SWP_NOREDRAW|SWP_NOCOPYBITS;if(batch){batch=DeferWindowPos(batch,child,nullptr,x,y,width,height,flags);if(batch)return;}SetWindowPos(child,nullptr,x,y,width,height,flags);}
+inline void positionChild(HDWP&batch,HWND child,int x,int y,int width,int height){if(!child)return;RECT current{};if(GetWindowRect(child,&current)){MapWindowPoints(nullptr,GetParent(child),reinterpret_cast<POINT*>(&current),2);if(current.left==x&&current.top==y&&current.right-current.left==width&&current.bottom-current.top==height)return;}constexpr UINT flags=SWP_NOZORDER|SWP_NOACTIVATE|SWP_NOREDRAW|SWP_NOCOPYBITS;if(batch){batch=DeferWindowPos(batch,child,nullptr,x,y,width,height,flags);if(batch)return;}SetWindowPos(child,nullptr,x,y,width,height,flags);}
 inline bool windowAbove(HWND first,HWND second){for(auto w=GetTopWindow(nullptr);w;w=GetWindow(w,GW_HWNDNEXT)){if(w==first)return true;if(w==second)return false;}return false;}
 // Change only the band; owned accessories are ordered explicitly after the pet.
 inline void setWindowTopmost(HWND window,bool top){if(window)SetWindowPos(window,top?HWND_TOPMOST:HWND_NOTOPMOST,0,0,0,0,SWP_NOMOVE|SWP_NOSIZE|SWP_NOACTIVATE|SWP_NOOWNERZORDER);}

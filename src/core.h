@@ -35,30 +35,37 @@ struct Timer{
  void stop(){running=paused=pending=false;due=snooze=remaining=0;}
  void pause(Seconds t){if(running&&!paused){remaining=std::max<Seconds>(0,due-t);if(snooze)snooze=std::max<Seconds>(1,snooze-t);paused=true;}}
  void resume(Seconds t){if(running&&paused){if(due)due=t+remaining;if(snooze)snooze+=t;paused=false;}}
- // Advance scheduled rounds on their original phase. Rounds covered by a
- // snooze merge into its single delivery; they cannot interrupt or replay it.
+ // Intervals wait for acknowledgment; calendar alarms retain their own phase.
+ // Snooze delivers the same reminder once, without starting a new interval.
  bool tick(Seconds t){
   if(!running||paused)return false;
+  if(mode==Mode::Interval){
+   if(pending)return false;
+   const Seconds deadline=snooze?snooze:due;
+   if(!deadline||t<deadline)return false;
+   due=snooze=remaining=0;pending=true;return true;
+  }
   const bool deferred=snooze!=0;
   bool fired=deferred&&t>=snooze;
   if(due&&t>=due){
    if(!deferred)fired=true;
-   if(mode==Mode::Interval){
-    const int step=std::clamp(interval,1,maxInterval(mode));
-    due+=((t-due)/step+1)*step;
-   }else if(mode==Mode::Alarm&&repeat)due=nextAlarm(t);
+   if(mode==Mode::Alarm&&repeat)due=nextAlarm(t);
    else due=0;
   }
   if(fired){snooze=0;pending=true;if(!due)running=false;}
   return fired;
  }
- void acknowledge(){pending=false;}
+ void acknowledge(Seconds t=now()){
+  if(!pending)return;
+  pending=false;
+  if(mode==Mode::Interval){started=t;due=t+std::clamp(interval,1,maxInterval(mode));snooze=remaining=0;running=true;paused=false;}
+ }
  void defer(Seconds t,int minutes){
   if(paused)resume(t);
-  pending=false;snooze=t+std::clamp(minutes,1,1440)*60;running=true;paused=false;
+  pending=false;snooze=t+std::clamp(minutes,1,1440)*60;running=true;paused=false;if(mode==Mode::Interval)due=remaining=0;
  }
  Json json()const{Json j; j["started"]=started;j["mode"]=int(mode);j["running"]=running;j["paused"]=paused;j["pending"]=pending;j["interval"]=interval;j["hour"]=alarmHour;j["minute"]=alarmMinute;j["weekdays"]=weekdays;j["repeat"]=repeat;j["snoozeMinutes"]=snoozeMinutes;j["due"]=due;j["snooze"]=snooze;j["remaining"]=remaining;j["title"]=title;j["text"]=text;return j;}
- void load(const Json&j,bool restore){mode=Mode(bounded(j["mode"],0,0,2));const int savedInterval=bounded(j["interval"],1800,1,604800);interval=std::min(savedInterval,maxInterval(mode));alarmHour=bounded(j["hour"],9,0,23);alarmMinute=bounded(j["minute"],0,0,59);weekdays=bounded(j["weekdays"],127,1,127);repeat=bounded(j["repeat"],0,0,2);snoozeMinutes=bounded(j["snoozeMinutes"],5,1,1440);title=clipUtf8(j["title"].str(std::string(tr(TextId::S000,Language::ZhTW))),360);text=clipUtf8(j["text"].str(std::string(tr(TextId::S001,Language::ZhTW))),2000);if(restore){started=Seconds(std::clamp(j["started"].num(),0.0,4102444800.0));running=j["running"].boolean();paused=j["paused"].boolean();pending=j["pending"].boolean();due=Seconds(std::clamp(j["due"].num(),0.0,4102444800.0));snooze=Seconds(std::clamp(j["snooze"].num(),0.0,4102444800.0));if(snooze)pending=false;remaining=Seconds(std::clamp(j["remaining"].num(),0.0,604800.0));if(mode==Mode::Interval&&savedInterval!=interval){if(due)due=std::max<Seconds>(1,due-savedInterval+interval);remaining=std::min<Seconds>(remaining,interval);}}}
+ void load(const Json&j,bool restore){mode=Mode(bounded(j["mode"],0,0,2));const int savedInterval=bounded(j["interval"],1800,1,604800);interval=std::min(savedInterval,maxInterval(mode));alarmHour=bounded(j["hour"],9,0,23);alarmMinute=bounded(j["minute"],0,0,59);weekdays=bounded(j["weekdays"],127,1,127);repeat=bounded(j["repeat"],0,0,2);snoozeMinutes=bounded(j["snoozeMinutes"],5,1,1440);title=clipUtf8(j["title"].str(std::string(tr(TextId::S000,Language::ZhTW))),360);text=clipUtf8(j["text"].str(std::string(tr(TextId::S001,Language::ZhTW))),2000);if(restore){started=Seconds(std::clamp(j["started"].num(),0.0,4102444800.0));running=j["running"].boolean();paused=j["paused"].boolean();pending=j["pending"].boolean();due=Seconds(std::clamp(j["due"].num(),0.0,4102444800.0));snooze=Seconds(std::clamp(j["snooze"].num(),0.0,4102444800.0));if(snooze)pending=false;remaining=Seconds(std::clamp(j["remaining"].num(),0.0,604800.0));if(mode==Mode::Interval&&savedInterval!=interval){if(due)due=std::max<Seconds>(1,due-savedInterval+interval);remaining=std::min<Seconds>(remaining,interval);}if(mode==Mode::Interval&&(pending||snooze)){due=remaining=0;if(pending)running=true;}}}
 };
 // Three bounded live tasks. One pending slot per mode merges overdue rounds.
 struct TimerModes{
@@ -69,7 +76,7 @@ struct TimerModes{
  int front()const{return queue.empty()?-1:queue.front();}
  bool pending()const{return !queue.empty();}
  bool tick(Seconds t){bool fired=false;for(auto&task:tasks){bool wasPending=task.pending;bool due=task.tick(t);fired=(due&&!wasPending)||fired;}reconcile();return fired;}
- void acknowledge(){if(front()>=0)tasks[size_t(front())].acknowledge();reconcile();}
+ void acknowledge(Seconds t=now()){if(front()>=0)tasks[size_t(front())].acknowledge(t);reconcile();}
  void defer(Seconds t,int minutes){if(front()>=0)tasks[size_t(front())].defer(t,minutes);reconcile();}
  void stopAll(){for(auto&task:tasks)task.stop();queue.clear();}
  void migrate(const Timer&legacy){for(int i=0;i<3;++i){auto&task=tasks[size_t(i)];task=legacy;task.mode=Mode(i);task.interval=std::min(task.interval,Timer::maxInterval(task.mode));if(task.mode!=legacy.mode){task.stop();task.started=0;}}selected=legacy.mode;queue.clear();reconcile();}
