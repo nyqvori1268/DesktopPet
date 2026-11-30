@@ -28,3 +28,34 @@ baseline=json.loads(read('tests/fixtures/store_asset_hashes.json'))
 assert len(baseline)==246
 for name,digest in baseline.items():assert hashlib.sha256((r/name).read_bytes()).hexdigest()==digest,name
 print('PASS v171 exact menu routing, singleton drafts, retained state, footer ownership, clipped cards, native keyboard chrome,8 original icons, timing lifecycle and 238 preserved +8 navigation assets')
+
+# Custom action cards: the existing seven IDs, four columns, explicit examples,
+# shared import gating, and confirmation before cascading idle removal.
+assert 'IdleAction,TextId::ActionBlink,TextId::ActionSleep,TextId::ActionHappy,TextId::ActionAngry,TextId::ActionHeart,TextId::ActionRemind' in s
+assert 'int columns=4,width=' in s and 'put(270+i,x,y,width,160)' in s
+assert 'RECT title{' in s and 'RECT image{' in s and 'RECT caption{' in s
+assert 'TextId::ActionExample' in s and 'TextId::Imported' in s and 'else pet.selectBuiltin(0)' in s
+assert 'state==2?L"Zzz":L"!"' in s and 'GraphicsPath heart' in s and 'if(state==4)' in s and 'if(state==1)' in s
+assert 'EnableWindow(control(281),canImportCustomAction(' in s and 'EnableWindow(control(1100+i*4),canImportCustomAction(' in s
+assert s.count('if(!canImportCustomAction(profile,action))throw')==2
+assert 'customIdleDependents(profile)&&!localizedMessage(' in s and 'if(!removeCustomAction(profile,action,true))return;' in s
+assert 'testImportAction(bytes)' in read('tests/v171_windows_tests.cpp')
+print('PASS custom action order, bounded example cache, separated card regions, all import entry points and confirmed idle dependency removal')
+
+assert 'void playAction(){if(!previewSetup()){animationTimer();layout();InvalidateRect(preview,nullptr,FALSE);return;}' in s
+
+# Only non-idle actions may require an idle import. Exercise the actual source
+# condition over all three slots and seven action IDs; native tests read HWND280.
+assert read('src/image_core.h').split('customStates[]={',1)[1].startswith('"idle","blink","sleep","happy","angry","heart","remind"')
+condition=re.search(r'SetWindowTextW\(control\(280\),wide\(([^?]+)\?tr\(TextId::IdleRequired\):present\?name:tr\(TextId::EmptyAsset\)\)',s).group(1)
+assert condition=='action!=0&&!ready'
+condition=condition.replace('&&',' and ').replace('!ready','not ready')
+for selected_slot in range(3):
+    ready=[False]*3
+    for phase in range(2):
+        for slot in range(3):
+            for action in range(7):
+                actual=eval(condition,{'__builtins__':{}},{'action':action,'ready':ready[slot]})
+                assert actual==bool(action and not ready[slot])
+        ready[selected_slot]=True
+print('PASS source-derived idle hint condition: 3 slots x 2 readiness phases x 3 profiles x 7 action IDs; native HWND text/filename checks added')

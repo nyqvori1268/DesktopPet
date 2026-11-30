@@ -21,7 +21,7 @@ assert '--no-pager @args' in a and '$LASTEXITCODE -ne 0' in a
 assert "if ($Mode -ne 'git-text') { throw" in a and 'hash-object "--path=$Relative"' in a
 assert "'filter', 'working-tree-encoding'" in a and 'Canonical text content mismatch' in a
 assert 'reset --hard' not in a and 'git clean' not in a
-assert 'VERSION 1.7.4' in read('CMakeLists.txt')
+assert 'VERSION 1.7.5' in read('CMakeLists.txt')
 baseline=json.loads(read('tests/fixtures/store_asset_hashes.json'));assert len(baseline)==246
 for p,digest in baseline.items():assert hashlib.sha256((r/p).read_bytes()).hexdigest()==digest,p
 print('PASS v172 independent raster keys/DPI-only geometry, measured centered preview, unchanged stress guards, strict Git normalization and246 exact assets')
@@ -41,8 +41,8 @@ apply_script=(r/"tools/Apply-Increment.ps1").read_text(encoding="utf-8")
 assert 'if ($Head -ne $Base)' in apply_script and 'merge-base --is-ancestor $Base $Remote' in apply_script
 assert '$Head -ne $Base -or $Remote -ne $Base' not in apply_script
 
-assert "63b69568c5bc2b9b28e72cf39d6ea7a48cecce75" in apply_script
-assert "DesktopPet-1.7.4-native-layout-ci-fix.patch" in apply_script and "DesktopPet-1.7.2.patch" not in apply_script
+assert "9a645d3982be6972252aa5aef8429382dfcc9fff" in apply_script
+assert "DesktopPet-1.7.5.patch" in apply_script and "DesktopPet-1.7.2.patch" not in apply_script
 
 # v1.7.4: content-only scrolling, buffered complete owner draw and Apply-only sizing.
 wheel=center.split('if((m==WM_VSCROLL||m==WM_MOUSEWHEEL)',1)[1].split('if(m==WM_GETMINMAXINFO)',1)[0]

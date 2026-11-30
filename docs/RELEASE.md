@@ -15,7 +15,7 @@ v1.6.0 已通過認證（維護者提供資訊）；v1.7.0 已進行 Package Fli
 | Package Family | nyqvori1268.DesktopPet-_hv0fb76ej9ykc |
 | Store ID | 9PJX618SDX76 |
 
-Identity 尾端連字號不可移除。產品版本只有 CMake 的 `project(... VERSION ...)` 一個來源；RC、關於介面使用生成的 build_config；MSIX 由產品版附加 `.0`，本次 `1.7.4.0`，x64。不得使用特殊 unsigned marker 修改 Publisher。
+Identity 尾端連字號不可移除。產品版本只有 CMake 的 `project(... VERSION ...)` 一個來源；RC、關於介面使用生成的 build_config；MSIX 由產品版附加 `.0`，本次 `1.7.5.0`，x64。不得使用特殊 unsigned marker 修改 Publisher。
 
 ## 建置及驗證
 
@@ -24,7 +24,7 @@ Identity 尾端連字號不可移除。產品版本只有 CMake 的 `project(...
 3. `ctest --test-dir build -C Release --output-on-failure`、`./tools/Test-PE.ps1`。保留 `/MT`、ASLR、DEP、CFG、GS 及 System32 DLL 政策。審閱 EXE SHA-256。
 4. `./tools/Package-Store.ps1 -Mode Submission`。腳本重新執行 CTest、PE 與敏感資料檢查，以 Windows SDK MakeAppx 正常驗證／封裝／解包，再驗證身分、版本、能力、固定內容白名單與逐檔雜湊。遇錯即停，不使用 `/nv`。
 5. MinVersion 固定 `10.0.22000.0`（Windows 11）。MaxVersionTested 取執行這批測試的實際 OS kernel，未提供第四段時為 `.0`；低於最低版禁止打包。CI 的 Server 2022 只驗證相容性；Server 2025 負責封裝。Server 測試不代表 Windows 11 GUI／DWM／多螢幕或商店認證。
-6. 產物為 `dist/DesktopPet-1.7.4.0-submission.msix` 及 `.sha256`，無 Portable ZIP、Updater、測試 EXE、使用者資料或來源圖集。隨附 Runtime 為靜態 C++ CRT，Windows 系統元件由 OS 提供。
+6. 產物為 `dist/DesktopPet-1.7.5.0-submission.msix` 及 `.sha256`，無 Portable ZIP、Updater、測試 EXE、使用者資料或來源圖集。隨附 Runtime 為靜態 C++ CRT，Windows 系統元件由 OS 提供。
 
 腳本使用新建的 GUID 暫存目錄，不遞迴刪除任何任意資料夾；成功及失敗均輸出／保留其位置供檢查，確認後只刪除這些明確路徑。該目錄沒有使用者設定。
 
@@ -51,3 +51,16 @@ CI 僅 build/test/pack/upload Artifact/provenance，不建 GitHub Release、不�
 - [Store 套件上傳](https://learn.microsoft.com/windows/apps/publish/publish-your-app/msix/upload-app-packages)
 - [StartupTask](https://learn.microsoft.com/uwp/api/windows.applicationmodel.startuptask)
 - [桌面封裝延伸](https://learn.microsoft.com/windows/apps/desktop/modernize/desktop-to-uwp-extensions)
+
+
+## 1.7.5 自訂寵物卡片發布驗收
+
+本次合併既有卡片改善及待機提示修正，無新增素材或設定欄位。產品 1.7.5，MSIX 1.7.5.0；包名由 CMake 版本產生。保留歷史 v174／v172 測試名稱及文件。
+
+1. Windows Server 2022／2025 Release x64 執行完整 37 項 CTest，包括七動作真實計時器四幀順序循環、冷啟動／八頁暖機／20輪壓力與原有資源上限。禁止放寬動畫或 +8 限制。
+2. 三語、深淺色／高對比、96～384 DPI 與最小／最大視窗檢查七卡四欄順序、名稱、示範及狀態不重疊，捲動及縮放無閃爍／撕裂。
+3. 三槽分別驗證：待機未匯入時選待機顯示空素材、可匯入；選其他六動作則提示待機必填並停用所有匯入入口。匯入待機後，其他空動作顯示空素材；匯入動作後顯示實際名稱，預覽依真實 GIF 延遲播放。
+4. 移除待機的相依確認 Yes／No、移除選用動作回復示範、三槽切換、套用保存／取消不寫入與重新啟動持久化皆須驗收。
+5. 執行原有 PE 安全防護、素材及敏感資料檢查、MakeAppx、SHA-256、Provenance 與 MSIX 安裝／升級驗收，確認正式 Store Identity、LocalFolder、schema2、246項素材不變。
+
+Linux CTest、交叉編譯及 Patch 套用驗證不能替代上述原生測試；未實際執行的項目必須明確列為待驗證。版本升級本身不代表已完成 Windows 原生／MSIX 驗收。

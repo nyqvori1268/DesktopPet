@@ -1,8 +1,20 @@
 # DesktopPet - 寵物鐘
 
-DesktopPet 1.7.4 是免費、MIT 開源、完全無聲的原生 Windows 11 x64 桌面寵物。22 款內建外觀、三組自訂 PNG／GIF 寵物、三語介面及台詞、名牌、大小／透明度滑桿、三種並行計時器均保留。無廣告、帳號、遙測或線上翻譯，核心功能離線使用。
+DesktopPet 1.7.5 是免費、MIT 開源、完全無聲的原生 Windows 11 x64 桌面寵物。22 款內建外觀、三組自訂 PNG／GIF 寵物、三語介面及台詞、名牌、大小／透明度滑桿、三種並行計時器均保留。無廣告、帳號、遙測或線上翻譯，核心功能離線使用。
 
 自 1.6.0 起，正式發行僅透過 Microsoft Store；GitHub 提供原始碼及問題回報，舊版 Release／Tag 屬歷史發行，不再建立新版 Portable ZIP 或自建更新包。**v1.6.0 已通過認證（依維護者提供資訊）；v1.7.0 已進行 Microsoft Store Package Flight 實機測試；v1.7.1 已正式於 Microsoft Store 發布（維護者提供資訊）；v1.7.2 已完成 Commit／Push、MSIX 建置與 Windows 實機測試（維護者提供資訊）；v1.7.3 待驗收。** 可由程式選單「在 Microsoft Store 中查看」開啟產品 `9PJX618SDX76`，下載及更新均由商店處理。
+
+## 1.7.5 自訂寵物動作卡片與匯入引導
+
+- 七動作以四欄固定排列，待機（必填）位於第一格；名稱、示範／實際縮圖及匯入狀態分區顯示。
+- 三組自訂寵物獨立管理；每組須先匯入待機，才開放其他六動作的所有匯入入口。
+- 選擇未匯入的待機顯示「尚未匯入素材」；只有其他動作且待機未匯入時，才提示先匯入待機。已匯入時顯示素材名稱。
+- 移除有相依素材的待機須先確認；預覽沿用原始 GIF 幀序及延遲，保留套用／確定／取消。
+- 產品 1.7.5／MSIX 1.7.5.0，Store Identity、schema 2 與 246 項素材不變。發布及驗收見 [發布文件](docs/RELEASE.md)。
+
+Custom action cards now separate action names, labelled examples and import status. Each slot requires idle first; selecting idle itself correctly shows the empty-asset hint. Existing GIF preview, draft handling and dependent-removal confirmation are preserved.
+
+動作カードは名称・見本・読み込み状態を分けて表示します。各枠は待機を先に読み込み、待機そのものには未設定の案内を表示します。GIF プレビュー、下書きと依存素材の削除確認は保持します。
 
 ## 1.7.4 提醒及設定中心穩定性
 
@@ -62,7 +74,7 @@ ctest --test-dir build -C Release --output-on-failure
 ./tools/Package-Store.ps1 -Mode Submission
 ```
 
-主程式需正確的套件身分執行；直接啟動未封裝 EXE 會停止並提示。原生測試可在未封裝環境獨立執行。本次v1.7.4 Windows GUI／MSVC／MSIX／WACK 驗證尚待執行，見 [測試清單](docs/V174_TESTING.md)。Submission 產生普通未簽署 MSIX，保留核發 Publisher，由 Partner Center 驗證後交由 Microsoft Store 簽署；本機開發簽署與正式提交分開。不得變更 Publisher 以使用 unsigned marker。
+主程式需正確的套件身分執行；直接啟動未封裝 EXE 會停止並提示。原生測試可在未封裝環境獨立執行。本次v1.7.5 Windows GUI／MSVC／MSIX／WACK 驗證尚待執行，見 [發布及驗收清單](docs/RELEASE.md)；歷史 v1.7.4 清單保留於 docs/V174_TESTING.md。Submission 產生普通未簽署 MSIX，保留核發 Publisher，由 Partner Center 驗證後交由 Microsoft Store 簽署；本機開發簽署與正式提交分開。不得變更 Publisher 以使用 unsigned marker。
 
 [商店發布流程](docs/RELEASE.md)／[測試及移除項目對照](docs/STORE_TESTING.md)／[安全政策](SECURITY.md)。CI 保留 Server 2022 相容測試，Server 2025 執行封裝並記錄實際測試 kernel 的 MaxVersionTested；這不代表 Windows 11 GUI 或商店認證已通過。
 
@@ -73,3 +85,12 @@ ctest --test-dir build -C Release --output-on-failure
 隱私政策：[繁體中文](docs/privacy/zh-TW.md) / [English](docs/privacy/en-US.md) / [日本語](docs/privacy/ja-JP.md)。維護者須先將文件合併至公開 main，確認公開網址可讀，再填入 Partner Center；本次不提交或發布。
 
 程式與專案原創素材採 [MIT](LICENSE)，第三方系統元件見 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。自訂匯入素材權利屬原權利人，不會隨套件公開。開發者 Meow；© 2026 Meow。
+
+
+### 自訂寵物動作卡片 / Custom action cards / カスタム動作カード
+
+七種動作固定依序為待機（必填）、眨眼、睡覺、撒嬌、生氣、愛心、提醒，採四欄排列。未匯入的卡片顯示內建角色的靜態示範，並標示「示範・尚未匯入」；匯入後顯示實際素材縮圖。「預覽」仍播放所選 GIF 的原始幀序及延遲。每組槽位必須先匯入待機，才開放其他六種動作。移除待機且有其他素材時，確認後才會一併清除該組七種動作的草稿參照，名稱及台詞保留；「取消」不會寫入正式設定或刪除使用者素材檔案。
+
+The four-column cards keep the stable order: Idle (required), Blink, Sleep, Happy, Angry, Heart, Reminder. Empty cards display clearly labelled static examples from built-in artwork; imported cards display the actual asset. Preview plays the selected GIF with its original timing. Each slot requires idle before other imports. Removing idle asks before clearing that slot's dependent draft references; names and dialogue are retained. Cancel leaves saved settings and artwork untouched.
+
+4列のカードは待機（必須）、まばたき、睡眠、甘え、怒り、ハート、通知の順です。未設定のカードには内蔵キャラクターの静止見本を明示し、設定済みの場合は実際の素材を表示します。プレビューは元の GIF の順序と速度で再生します。各枠で待機を先に読み込みます。ほかの素材がある待機を削除する場合は、確認後にその枠の素材参照だけを解除し、名前とセリフは保持します。キャンセルでは保存済み設定や素材ファイルを変更しません。

@@ -6,8 +6,8 @@ param(
 )
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
-$Base = '63b69568c5bc2b9b28e72cf39d6ea7a48cecce75'
-$Patch = Join-Path $PackageDirectory 'DesktopPet-1.7.4-native-layout-ci-fix.patch'
+$Base = '9a645d3982be6972252aa5aef8429382dfcc9fff'
+$Patch = Join-Path $PackageDirectory 'DesktopPet-1.7.5.patch'
 if (-not $GitPath) {
   $Command = Get-Command git -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
   if ($Command) { $GitPath = $Command.Source }
