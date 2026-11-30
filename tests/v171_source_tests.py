@@ -11,7 +11,7 @@ assert 'build(true);SetWindowTextW(status,tw(TextId::Saved))' in s
 assert 'if(preserve)scroll=savedScroll' in s and 'restoredScroll(scroll,extent,int(view.bottom))' in s
 assert 'CBS_OWNERDRAWFIXED|CBS_HASSTRINGS' in s and 'boundedComboWidth(width)' in s
 assert 'footer,reinterpret_cast<HMENU>(INT_PTR(800+i))' in s
-assert 'SWP_NOCOPYBITS' in s and 'ScrollWindowEx' not in s
+assert 'ChildPositionBatch' in s and 'SWP_NOCOPYBITS' in read('src/ui_theme.h') and 'ScrollWindowEx' not in s
 assert 'g.SetClip(RectF' in s and 'r.bottom-px(id>=510?44:32)' in s
 assert 'float(draft.scale)/300' not in s and 'previewPetExtent(centerPetScale,dpi)' in s
 assert 'void playAction(){if(!previewSetup())' in s and 'scroll=0;layout();' in s

@@ -15,6 +15,9 @@
 #include <commdlg.h>
 #include <functional>
 #include <map>
+#ifdef PET_CENTER_TESTING
+#include <ostream>
+#endif
 namespace pet {
 struct CenterCallbacks{
  std::function<void(const Config&,const Config&)> apply;
@@ -27,6 +30,9 @@ class SettingsCenter{
  unsigned previewPaints=0;size_t renderedFrame=0;
 #ifdef PET_CENTER_TESTING
  unsigned navPaints=0,fullLayouts=0;
+ std::array<ChildPositionResult,3>layoutResults{};unsigned footerPaints=0,previewDrawItems=0;BOOL lastInvalidate=FALSE;int previewClipType=ERROR;RECT previewClipScreen{};bool lastPaintComplete=false;
+ static RECT clientScreen(HWND window){RECT rect{};if(window&&GetClientRect(window,&rect))MapWindowPoints(window,nullptr,reinterpret_cast<POINT*>(&rect),2);return rect;}
+
  struct PreviewEvent{uint64_t at=0;size_t frame=SIZE_MAX;unsigned delay=0;char kind=0;bool visible=false,update=false;};
  std::array<PreviewEvent,512>previewEvents{};size_t previewEventCount=0;unsigned previewEventDrops=0,previewTimerTicks=0;uint64_t previewTraceEpoch=0;bool previewTraceEnabled=false;
  void tracePreview(char kind,size_t frame=SIZE_MAX,unsigned delay=0){if(!previewTraceEnabled)return;if(previewEventCount==previewEvents.size()){++previewEventDrops;return;}previewEvents[previewEventCount++]={GetTickCount64()-previewTraceEpoch,frame,delay,kind,preview&&IsWindowVisible(preview)&&!IsIconic(window),preview&&GetUpdateRect(preview,nullptr,FALSE)!=FALSE};}
@@ -83,9 +89,19 @@ class SettingsCenter{
 #ifdef PET_CENTER_TESTING
  ++fullLayouts;
 #endif
- RECT host{};GetClientRect(window,&host);int navWidth=px(176),footerHeight=px(64),navStep=std::max(px(36),std::min(px(58),(int(host.bottom)-footerHeight-px(40))/8));HDWP frameBatch=BeginDeferWindowPos(16);positionChild(frameBatch,footer,0,host.bottom-footerHeight,host.right,footerHeight);positionChild(frameBatch,content,navWidth,px(68),std::max(1,int(host.right)-navWidth),std::max(1,int(host.bottom)-px(68)-footerHeight));for(int i=0;i<8;++i)positionChild(frameBatch,nav[size_t(i)],px(12),px(24)+i*navStep,navWidth-px(24),navStep-px(10));positionChild(frameBatch,GetDlgItem(window,803),navWidth+px(20),px(18),std::max(1,int(host.right)-navWidth-px(40)),px(36));for(int i=0;i<3;++i)positionChild(frameBatch,GetDlgItem(footer,800+i),host.right-px(356-i*116),px(16),px(104),px(34));positionChild(frameBatch,status,px(16),px(10),std::max(1,int(host.right)-px(388)),px(44));if(frameBatch)EndDeferWindowPos(frameBatch);SendMessageW(GetDlgItem(window,803),WM_SETFONT,WPARAM(headingFont),FALSE);setTextIfChanged(GetDlgItem(window,803),tw(pages[page]));
+ RECT host{};GetClientRect(window,&host);int navWidth=px(176),footerHeight=px(64),navStep=std::max(px(36),std::min(px(58),(int(host.bottom)-footerHeight-px(40))/8));ChildPositionBatch frameBatch(window,11);positionChild(frameBatch,footer,0,host.bottom-footerHeight,host.right,footerHeight);positionChild(frameBatch,content,navWidth,px(68),std::max(1,int(host.right)-navWidth),std::max(1,int(host.bottom)-px(68)-footerHeight));for(int i=0;i<8;++i)positionChild(frameBatch,nav[size_t(i)],px(12),px(24)+i*navStep,navWidth-px(24),navStep-px(10));positionChild(frameBatch,GetDlgItem(window,803),navWidth+px(20),px(18),std::max(1,int(host.right)-navWidth-px(40)),px(36));auto frameResult=frameBatch.commit();
+#ifdef PET_CENTER_TESTING
+ layoutResults[0]=frameResult;
+#endif
+ // Commit the parent level before measuring either child viewport.
+ RECT footerClient{},contentClient{};GetClientRect(footer,&footerClient);GetClientRect(content,&contentClient);ChildPositionBatch footerBatch(footer,4);for(int i=0;i<3;++i)positionChild(footerBatch,GetDlgItem(footer,800+i),footerClient.right-px(356-i*116),px(16),px(104),px(34));positionChild(footerBatch,status,px(16),px(10),std::max(1,int(footerClient.right)-px(388)),px(44));auto footerResult=footerBatch.commit();
+#ifdef PET_CENTER_TESTING
+ layoutResults[1]=footerResult;
+#endif
+ (void)frameResult;(void)footerResult;
+ SendMessageW(GetDlgItem(window,803),WM_SETFONT,WPARAM(headingFont),FALSE);setTextIfChanged(GetDlgItem(window,803),tw(pages[page]));
 
-  RECT view{};GetClientRect(content,&view);int w=MulDiv(view.right,96,dpi)-12,m=20,gap=12,body=std::max(1,w-2*m),bottom=20;cards.clear();
+  RECT view=contentClient;int w=MulDiv(view.right,96,dpi)-12,m=20,gap=12,body=std::max(1,w-2*m),bottom=20;cards.clear();
   auto put=[&](int id,int x,int y,int width,int height){for(auto&i:items)if(i.id==id){i.x=x;i.y=y;i.w=std::max(1,(id==601||id==603||id==607||id==390)?boundedComboWidth(width):width);i.h=std::max(1,height);bottom=std::max(bottom,y+(id==601||id==603||id==607||id==390?32:height));break;}};
   auto card=[&](int y,int h){cards.push_back({m,y,w-m,y+h});};
   if(page==0){int panel=std::min(280,body/2),height=std::max(208,previewHeight(panel-12,view.bottom));card(8,height+28);put(900,m+12,22,panel-12,height);int x=m+panel+12,width=body-panel-24;put(100,x,24,width,24);put(110,x,56,width,32);put(111,x,92,width,24);put(140,x,132,width,38);put(141,x,182,width,38);card(height+52,260);put(120,m+16,height+68,body-32,22);put(121,m+16,height+96,boundedPetSliderWidth(body-112),34);put(122,m+28+boundedPetSliderWidth(body-112),height+96,68,30);put(123,m+16,height+142,body-32,22);put(124,m+16,height+170,boundedPetSliderWidth(body-112),34);put(125,m+28+boundedPetSliderWidth(body-112),height+170,68,30);put(130,m+16,height+226,body-32,30);put(131,m+16,height+266,body-32,30);card(height+328,140);put(132,m+16,height+344,body-32,28);put(133,m+16,height+382,body-32,28);put(134,m+16,height+420,body-32,28);}
@@ -96,11 +112,19 @@ class SettingsCenter{
   if(page==5){int height=std::max(166,previewHeight(std::min(280,body/2),view.bottom));card(8,height+28);put(900,m+8,22,std::min(280,body/2),height);int x=m+std::min(280,body/2)+20;put(110,x,32,std::max(1,w-m-x-12),32);put(111,x,70,std::max(1,w-m-x-12),48);put(130,x,130,std::max(1,w-m-x-12),48);put(546,m,height+52,body,24);put(547,m,height+82,body,32);put(500,m,height+132,(body-gap)/2,38);put(501,m+(body+gap)/2,height+132,(body-gap)/2,38);int columns=std::max(1,body/156),width=(body-gap*(columns-1))/columns;for(int i=0;i<12;++i)put(510+i,m+(i%columns)*(width+gap),height+190+(i/columns)*136,width,124);int y=height+190+((12+columns-1)/columns)*136;put(530,m,y,body,44);put(531,m,y+52,body,32);int colorWidth=(body-2*gap)/3;for(int i=0;i<3;++i)put(532+i,m+i*(colorWidth+gap),y+96,colorWidth,40);for(int n=0;n<3;++n){int row=y+160+n*88;put(535+n*3,m,row,body,24);put(536+n*3,m,row+30,body-94,32);put(537+n*3,w-m-78,row+30,78,32);}put(544,m,y+432,body,38);put(545,m,y+484,body,38);EnableWindow(control(542),appearancePart==1);EnableWindow(control(543),appearancePart==1);}
   if(page==6){card(8,216);put(600,m+16,24,body-32,24);put(601,m+16,58,body-32,200);put(602,m+16,116,body-32,24);put(603,m+16,154,body-32,200);card(240,166);put(604,m+16,260,body-32,48);put(605,m+16,330,body-32,48);card(426,140);put(606,m+16,440,body-32,28);put(607,m+16,480,body-32,200);put(608,m,590,body,40);put(609,m,646,body,90);}
   if(page==7){card(8,132);put(700,m+16,28,64,64);put(701,m+96,28,body-112,32);put(702,m+96,70,body-112,26);put(703,m,164,body,320);int width=(body-gap)/2;for(int i=0;i<5;++i)put(704+i,m+(i%2)*(width+gap),506+(i/2)*52,width,40);}
-  extent=px(bottom+24);scroll=restoredScroll(scroll,extent,int(view.bottom));SCROLLINFO info{sizeof(info),SIF_RANGE|SIF_PAGE|SIF_POS,0,std::max(0,extent-1),UINT(std::max(1,int(view.bottom))),scroll,0};SetScrollInfo(scrollbar,SB_CTL,&info,TRUE);ShowWindow(scrollbar,extent>view.bottom?SW_SHOWNA:SW_HIDE);SetWindowPos(scrollbar,nullptr,view.right-px(12),0,px(12),view.bottom,SWP_NOZORDER|SWP_NOACTIVATE|SWP_NOCOPYBITS);positionContent();InvalidateRect(window,nullptr,FALSE);for(auto child:nav)InvalidateRect(child,nullptr,FALSE);InvalidateRect(GetDlgItem(window,803),nullptr,FALSE);RedrawWindow(footer,nullptr,nullptr,RDW_INVALIDATE|RDW_ALLCHILDREN);}
- void positionContent(){SCROLLINFO info{sizeof(info),SIF_POS};info.nPos=scroll;SetScrollInfo(scrollbar,SB_CTL,&info,TRUE);HDWP batch=BeginDeferWindowPos(int(items.size()));for(auto&i:items)positionChild(batch,i.hwnd,px(i.x),px(i.y)-scroll,px(i.w),px(i.h));if(batch)EndDeferWindowPos(batch);RedrawWindow(content,nullptr,nullptr,RDW_INVALIDATE|RDW_ALLCHILDREN);}
+  extent=px(bottom+24);scroll=restoredScroll(scroll,extent,int(view.bottom));SCROLLINFO info{sizeof(info),SIF_RANGE|SIF_PAGE|SIF_POS,0,std::max(0,extent-1),UINT(std::max(1,int(view.bottom))),scroll,0};SetScrollInfo(scrollbar,SB_CTL,&info,TRUE);ShowWindow(scrollbar,extent>view.bottom?SW_SHOWNA:SW_HIDE);positionContent();InvalidateRect(window,nullptr,FALSE);for(auto child:nav)InvalidateRect(child,nullptr,FALSE);InvalidateRect(GetDlgItem(window,803),nullptr,FALSE);RedrawWindow(footer,nullptr,nullptr,RDW_INVALIDATE|RDW_ALLCHILDREN);}
+ void positionContent(){SCROLLINFO info{sizeof(info),SIF_POS};info.nPos=scroll;SetScrollInfo(scrollbar,SB_CTL,&info,TRUE);RECT view{};GetClientRect(content,&view);ChildPositionBatch batch(content,items.size()+1);positionChild(batch,scrollbar,int(view.right)-px(12),0,px(12),view.bottom);for(auto&i:items)positionChild(batch,i.hwnd,px(i.x),px(i.y)-scroll,px(i.w),px(i.h));auto result=batch.commit();
+#ifdef PET_CENTER_TESTING
+ layoutResults[2]=result;
+#endif
+ (void)result;RedrawWindow(content,nullptr,nullptr,RDW_INVALIDATE|RDW_ALLCHILDREN);}
 
  void refreshStatus(){if(page==3&&live){for(int i=0;i<3;++i){auto&t=live->timers.at(Mode(i));auto state=t.pending?TextId::TimerPending:t.paused?TextId::TimerPaused:t.running?TextId::TimerRunning:TextId::TimerStopped;setTextIfChanged(control(310+i),std::wstring(tw(state))+L" · "+wide(clockText(displayedRemaining(t,now()))));setTextIfChanged(control(340+i),tw(t.paused?TextId::S110:TextId::S111));EnableWindow(control(340+i),t.running);}}if(auto w=control(111)){auto metrics=petNameMetrics(utf8(controlText(control(110))));setTextIfChanged(w,wf(TextId::NameRemaining,{std::to_wstring(12-metrics.units)}));}}
- void paintPreview(HDC dc,RECT r){using namespace Gdiplus;RECT clip{};if(GetClipBox(dc,&clip)==ERROR||!IntersectRect(&clip,&clip,&r)){
+ void paintPreview(HDC dc,RECT r){using namespace Gdiplus;RECT clip{};const auto clipType=GetClipBox(dc,&clip);
+#ifdef PET_CENTER_TESTING
+ previewClipType=clipType;previewClipScreen=clip;MapWindowPoints(preview,nullptr,reinterpret_cast<POINT*>(&previewClipScreen),2);lastPaintComplete=false;
+#endif
+ if(clipType==ERROR||!IntersectRect(&clip,&clip,&r)){
 #ifdef PET_CENTER_TESTING
  tracePreview('C');
 #endif
@@ -113,6 +137,7 @@ class SettingsCenter{
   const bool completePet=box.w>0&&box.h>0&&box.x>=clip.left&&box.y>=clip.top&&box.x+box.w<=clip.right&&box.y+box.h<=clip.bottom;
   if(paintedFrame&&completePet&&composed&&submitted==Ok&&output.GetLastStatus()==Ok){++previewPaints;renderedFrame=*paintedFrame;
 #ifdef PET_CENTER_TESTING
+ lastPaintComplete=true;
  tracePreview('P',*paintedFrame);
 #endif
   }else{
@@ -130,6 +155,9 @@ class SettingsCenter{
   theme.button(item,text,id==800||id==801,selected);
  }
  void paintItem(DRAWITEMSTRUCT*item){
+#ifdef PET_CENTER_TESTING
+  if(item->CtlID==900)++previewDrawItems;if(item->CtlID>=800&&item->CtlID<=802)++footerPaints;
+#endif
   if(item->CtlID==900){drawItem(item);return;}
   const int width=std::max(1,int(item->rcItem.right-item->rcItem.left)),height=std::max(1,int(item->rcItem.bottom-item->rcItem.top));
   auto dc=CreateCompatibleDC(item->hDC);auto bitmap=CreateCompatibleBitmap(item->hDC,width,height);
@@ -184,9 +212,11 @@ class SettingsCenter{
 #ifdef PET_CENTER_TESTING
  ++previewTimerTicks;tracePreview('T');
 #endif
- if(preview&&IsWindowVisible(window)&&!IsIconic(window)){InvalidateRect(preview,nullptr,FALSE);
+ if(preview&&IsWindowVisible(window)&&!IsIconic(window)){const BOOL invalidated=InvalidateRect(preview,nullptr,FALSE);
 #ifdef PET_CENTER_TESTING
- tracePreview('I');
+ lastInvalidate=invalidated;tracePreview('I');
+#else
+ (void)invalidated;
 #endif
  animationTimer();}}else if(wp==2)refreshStatus();return 0;}
   if((m==WM_VSCROLL||m==WM_MOUSEWHEEL)&&w==content){if(lp&&HWND(lp)!=scrollbar&&m==WM_VSCROLL)return 0;RECT r{};GetClientRect(content,&r);SCROLLINFO info{sizeof(info),SIF_ALL};GetScrollInfo(scrollbar,SB_CTL,&info);int next=scroll;if(m==WM_MOUSEWHEEL)next-=GET_WHEEL_DELTA_WPARAM(wp)*px(48)/WHEEL_DELTA;else{switch(LOWORD(wp)){case SB_LINEUP:next-=px(28);break;case SB_LINEDOWN:next+=px(28);break;case SB_PAGEUP:next-=r.bottom;break;case SB_PAGEDOWN:next+=r.bottom;break;case SB_THUMBTRACK:case SB_THUMBPOSITION:next=info.nTrackPos;break;case SB_TOP:next=0;break;case SB_BOTTOM:next=extent;break;}}next=std::clamp(next,0,std::max(0,extent-int(r.bottom)));if(next!=scroll){scroll=next;positionContent();}return 0;}
@@ -203,7 +233,15 @@ public:
  ~SettingsCenter(){if(window)DestroyWindow(window);navigation.clear();cleanupStage();for(auto&layer:decorPreview)layer.clear();if(token)Gdiplus::GdiplusShutdown(token);}
  HWND hwnd()const{return window;}
 #ifdef PET_CENTER_TESTING
- void testBeginPreviewTrace(){previewEventCount=0;previewEventDrops=previewTimerTicks=0;previewTraceEpoch=GetTickCount64();previewTraceEnabled=true;}
+ void testDumpLayout(std::ostream&out)const{
+  auto print=[&](const char*name,RECT rect){out<<"[LAYOUT RECT] "<<name<<" screen=("<<rect.left<<','<<rect.top<<','<<rect.right<<','<<rect.bottom<<")\n";};
+  for(size_t i=0;i<layoutResults.size();++i){auto&r=layoutResults[i];out<<"[LAYOUT BATCH] index="<<i<<" parent="<<static_cast<void*>(r.parent)<<" count="<<r.requested<<" changed="<<r.changed<<" same_parent="<<r.sameParent<<" begin_tried="<<r.beginTried<<" begin_ok="<<r.beginOk<<" begin_error="<<r.beginError<<" defer_tried="<<r.deferTried<<" defer_ok="<<r.deferOk<<" defer_error="<<r.deferError<<" end_tried="<<r.endTried<<" end_ok="<<r.endOk<<" end_error="<<r.endError<<" fallback="<<r.fallback<<" fallback_attempts="<<r.fallbackAttempts<<" fallback_failures="<<r.fallbackFailures<<" fallback_error="<<r.fallbackError<<'\n';}
+  RECT contentWindow{},previewWindow{},intersection{},update{};GetWindowRect(content,&contentWindow);GetWindowRect(preview,&previewWindow);auto contentClient=clientScreen(content),previewClient=clientScreen(preview);IntersectRect(&intersection,&contentClient,&previewClient);BOOL updated=GetUpdateRect(preview,&update,FALSE);if(updated)MapWindowPoints(preview,nullptr,reinterpret_cast<POINT*>(&update),2);
+  print("window.client",clientScreen(window));print("content.window",contentWindow);print("content.client",contentClient);print("preview.window",previewWindow);print("preview.client",previewClient);print("preview.intersection.content",intersection);print("preview.update",update);print("preview.clip",previewClipScreen);
+  out<<"[LAYOUT DRAW] invalidate_result="<<lastInvalidate<<" update="<<updated<<" clip_type="<<previewClipType<<" drawitem_count="<<previewDrawItems<<" last_paint_complete="<<lastPaintComplete<<" completed_paints="<<previewPaints<<'\n';
+ }
+ const auto&testBatches()const{return layoutResults;}unsigned testFooterPaints()const{return footerPaints;}
+ void testBeginPreviewTrace(){previewDrawItems=0;lastInvalidate=FALSE;previewClipType=ERROR;previewClipScreen={};lastPaintComplete=false;previewEventCount=0;previewEventDrops=previewTimerTicks=0;previewTraceEpoch=GetTickCount64();previewTraceEnabled=true;}
  void testEndPreviewTrace(){previewTraceEnabled=false;}
  size_t testPreviewEvents()const{return previewEventCount;}const auto&testPreviewEvent(size_t index)const{return previewEvents.at(index);}
  unsigned testPreviewDrops()const{return previewEventDrops;}unsigned testTimerTicks()const{return previewTimerTicks;}uint64_t testTraceEpoch()const{return previewTraceEpoch;}

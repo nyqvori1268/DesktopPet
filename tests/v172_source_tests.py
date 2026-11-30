@@ -41,8 +41,8 @@ apply_script=(r/"tools/Apply-Increment.ps1").read_text(encoding="utf-8")
 assert 'if ($Head -ne $Base)' in apply_script and 'merge-base --is-ancestor $Base $Remote' in apply_script
 assert '$Head -ne $Base -or $Remote -ne $Base' not in apply_script
 
-assert "ed3c2960f9b8a6fe5505c8f427de9193ddd702ce" in apply_script
-assert "DesktopPet-1.7.4-native-animation-and-fullscreen-fix.patch" in apply_script and "DesktopPet-1.7.2.patch" not in apply_script
+assert "63b69568c5bc2b9b28e72cf39d6ea7a48cecce75" in apply_script
+assert "DesktopPet-1.7.4-native-layout-ci-fix.patch" in apply_script and "DesktopPet-1.7.2.patch" not in apply_script
 
 # v1.7.4: content-only scrolling, buffered complete owner draw and Apply-only sizing.
 wheel=center.split('if((m==WM_VSCROLL||m==WM_MOUSEWHEEL)',1)[1].split('if(m==WM_GETMINMAXINFO)',1)[0]
@@ -80,3 +80,13 @@ assert 'pid==GetCurrentProcessId()' in main and 'manualHidden||fullscreenHidden'
 assert 'ShowWindow(window,SW_HIDE);ShowWindow(bubble,SW_HIDE);nameplate.hide()' in visibility
 assert 'SetTimer(window,1,1000,nullptr)' in main
 assert 'center.testTimerTicks()>=4' in native and 'seen.size()==4' in native
+
+# Parent-committed geometry and all-or-nothing deferred positioning fallback.
+assert 'ChildPositionBatch frameBatch(window,11)' in center and 'ChildPositionBatch footerBatch(footer,4)' in center
+assert center.index('frameResult=frameBatch.commit()')<center.index('GetClientRect(content,&contentClient)')<center.index('ChildPositionBatch footerBatch')
+assert 'ChildPositionBatch batch(content,items.size()+1)' in center
+assert 'fallbackAttempts' in theme and 'for(auto&m:moves)' in theme and 'batch=nullptr;fallback();return result;' in theme
+assert 'api.end(batch)' in theme and 'if(!result.endOk)' in theme and 'sameParent' in theme
+for path in ['src/settings_center.h','src/form.h','src/timer_window.h']:assert 'BeginDeferWindowPos(' not in read(path) and 'EndDeferWindowPos(' not in read(path)
+for detail in ['begin_error','defer_error','end_error','preview.intersection.content','invalidate_result','clip_type','drawitem_count','last_paint_complete']:assert detail in center
+assert 'testDumpLayout(std::cerr)' in native and 'for(int stage:{1,2,3})' in native

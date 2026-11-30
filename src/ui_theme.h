@@ -6,7 +6,27 @@
 #include <uxtheme.h>
 namespace pet {
 inline std::wstring controlText(HWND control){int length=GetWindowTextLengthW(control);std::wstring text(size_t(length)+1,0);GetWindowTextW(control,text.data(),length+1);text.resize(length);return text;}
-inline void positionChild(HDWP&batch,HWND child,int x,int y,int width,int height){if(!child)return;RECT current{};if(GetWindowRect(child,&current)){MapWindowPoints(nullptr,GetParent(child),reinterpret_cast<POINT*>(&current),2);if(current.left==x&&current.top==y&&current.right-current.left==width&&current.bottom-current.top==height)return;}constexpr UINT flags=SWP_NOZORDER|SWP_NOACTIVATE|SWP_NOREDRAW|SWP_NOCOPYBITS;if(batch){batch=DeferWindowPos(batch,child,nullptr,x,y,width,height,flags);if(batch)return;}SetWindowPos(child,nullptr,x,y,width,height,flags);}
+// A transaction owns every requested position so any failure can replay ALL of it.
+struct ChildPositionApis{decltype(&::BeginDeferWindowPos)begin=::BeginDeferWindowPos;decltype(&::DeferWindowPos)defer=::DeferWindowPos;decltype(&::EndDeferWindowPos)end=::EndDeferWindowPos;decltype(&::SetWindowPos)set=::SetWindowPos;};
+struct ChildPositionResult{HWND parent=nullptr;size_t requested=0,changed=0;bool sameParent=true,beginTried=false,beginOk=false,deferTried=false,deferOk=true,endTried=false,endOk=false,fallback=false;DWORD beginError=0,deferError=0,endError=0,fallbackError=0;size_t fallbackAttempts=0,fallbackFailures=0;};
+class ChildPositionBatch{
+ struct Move{HWND child;int x,y,w,h;};HWND parent;ChildPositionApis api;std::vector<Move>moves;
+ static bool unchanged(const Move&m){RECT r{};if(!GetWindowRect(m.child,&r))return false;SetLastError(0);auto mapped=MapWindowPoints(nullptr,GetParent(m.child),reinterpret_cast<POINT*>(&r),2);if(!mapped&&GetLastError())return false;return r.left==m.x&&r.top==m.y&&r.right-r.left==m.w&&r.bottom-r.top==m.h;}
+public:
+ static constexpr UINT flags=SWP_NOZORDER|SWP_NOACTIVATE|SWP_NOREDRAW|SWP_NOCOPYBITS;
+ explicit ChildPositionBatch(HWND owner,size_t reserve=0,ChildPositionApis calls={}):parent(owner),api(calls){moves.reserve(reserve);}
+ void add(HWND child,int x,int y,int w,int h){if(child)moves.push_back({child,x,y,w,h});}
+ ChildPositionResult commit(){ChildPositionResult result;result.parent=parent;result.requested=moves.size();for(auto&m:moves){if(GetParent(m.child)!=parent)result.sameParent=false;if(!unchanged(m))++result.changed;}
+  auto fallback=[&]{result.fallback=true;for(auto&m:moves){++result.fallbackAttempts;SetLastError(0);if(!api.set(m.child,nullptr,m.x,m.y,m.w,m.h,flags)){++result.fallbackFailures;if(!result.fallbackError)result.fallbackError=GetLastError();}}};
+  if(!result.sameParent){result.deferOk=false;result.deferError=ERROR_INVALID_PARAMETER;fallback();return result;}
+  if(!result.changed)return result;
+  result.beginTried=true;SetLastError(0);HDWP batch=api.begin(int(result.changed));result.beginOk=batch!=nullptr;if(!batch){result.beginError=GetLastError();fallback();return result;}
+  for(auto&m:moves){if(unchanged(m))continue;result.deferTried=true;SetLastError(0);auto next=api.defer(batch,m.child,nullptr,m.x,m.y,m.w,m.h,flags);if(!next){result.deferOk=false;result.deferError=GetLastError();batch=nullptr;fallback();return result;}batch=next;}
+  result.endTried=true;SetLastError(0);result.endOk=api.end(batch)!=FALSE;if(!result.endOk){result.endError=GetLastError();fallback();}return result;
+ }
+};
+inline void positionChild(ChildPositionBatch&batch,HWND child,int x,int y,int w,int h){batch.add(child,x,y,w,h);}
+
 inline bool windowAbove(HWND first,HWND second){for(auto w=GetTopWindow(nullptr);w;w=GetWindow(w,GW_HWNDNEXT)){if(w==first)return true;if(w==second)return false;}return false;}
 // Change only the band; owned accessories are ordered explicitly after the pet.
 inline void setWindowTopmost(HWND window,bool top){if(window)SetWindowPos(window,top?HWND_TOPMOST:HWND_NOTOPMOST,0,0,0,0,SWP_NOMOVE|SWP_NOSIZE|SWP_NOACTIVATE|SWP_NOOWNERZORDER);}
