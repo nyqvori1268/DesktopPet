@@ -1,6 +1,7 @@
 #pragma once
 #include "ui_theme.h"
 #include "appearance_logic.h"
+#include "nameplate_layout.h"
 #include <objidl.h>
 #include <gdiplus.h>
 namespace pet {
@@ -45,4 +46,11 @@ inline void drawDecoration(Gdiplus::Graphics&g,Gdiplus::RectF full,const PanelSt
  if(bubble){float x=std::clamp(tailX<0?r.X+r.Width*.5f:tailX,r.X+12*scale,std::max(r.X+12*scale,r.GetRight()-12*scale));float y=tailOnTop?r.Y:r.GetBottom();float end=tailOnTop?full.Y+guard:full.GetBottom()-guard;PointF points[]={{x-7*scale,y},{x+7*scale,y},{x,end}};g.FillPolygon(&background,points,3);g.DrawLine(&outline,points[0],points[2]);g.DrawLine(&outline,points[1],points[2]);}
  if(index){float motif=std::min(scale,(r.Height-4*scale)/26);float cy=r.Y+r.Height*.5f;decorationMotif(g,index,r.X+14*scale,cy,motif,p);decorationMotif(g,index,r.GetRight()-14*scale,cy,motif,p);}
 }
+// One frame/inset contract for desktop, large previews and style thumbnails.
+inline DecorationInsets nameplateInsets(const PanelStyle&style,int dpi,int scale=100){auto m=nameplateMetrics(scale,dpi,0,style.font);if(decorationIndex(style.id)){auto ornament=decorationInsets(decorationIndex(style.id),std::max(1,MulDiv(dpi,scale,100)),false);m.padX=std::max(m.padX,ornament.x);m.padY=std::max(m.padY,ornament.y);}return {m.padX+m.guard,m.padY+m.guard,0};}
+inline void drawNameplateFrame(Gdiplus::Graphics&g,Gdiplus::RectF full,const PanelStyle&style,const UITheme&theme,int dpi,int scale=100){
+ if(decorationIndex(style.id)||style.customColors){drawDecoration(g,full,style,theme,std::max(1,MulDiv(dpi,scale,100)));return;}
+ using namespace Gdiplus;auto m=nameplateMetrics(scale,dpi,0,style.font);float inset=float(m.guard),radius=std::max(1.f,std::min({full.Height-2*m.guard-1,full.Width-2*m.guard-1,float(m.diameter)}));float right=full.GetRight()-1-m.guard,bottom=full.GetBottom()-1-m.guard;GraphicsPath path;path.AddArc(full.X+inset,full.Y+inset,radius,radius,180,90);path.AddArc(right-radius,full.Y+inset,radius,radius,270,90);path.AddArc(right-radius,bottom-radius,radius,radius,0,90);path.AddArc(full.X+inset,bottom-radius,radius,radius,90,90);path.CloseFigure();auto colors=paletteFor(style,theme,false);SolidBrush background(vectorColor(colors.background,theme.contrast?255:205));Pen border(vectorColor(colors.text,100),1);g.FillPath(&background,&path);g.DrawPath(&border,&path);
+}
+
 }

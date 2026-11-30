@@ -16,7 +16,7 @@ assert 'private' not in logic.lower() # no signing inputs
 for name in ['Paw','Love','Star','Cloud','Ribbon','Pixel','Royal','Sakura','Forest','Ocean','Moon']:assert 'Style'+name in read('src/i18n.h') and 'Bubble'+name in read('src/i18n.h')
 for shape in ['AddBezier','AddPolygon','FillPolygon','FillEllipse','AddLine']:assert shape in decoration
 assert 'else if(index==4)' in decoration and 'if(index==6)' in decoration and 'GraphicsPath path(FillModeWinding)' in decoration
-assert 'MenuThumbnails' in main and 'MIIM_BITMAP' in main and 'trackPetPopup(menuLayer,window,c.top,m,p)' in main
+assert 'MenuThumbnails' in main and 'buildDesktopPetMenu' in main and 'trackPetPopup(menuLayer,window,c.top,m,p)' in main
 assert 'void maintainZOrder(bool force=false){if(menuLayer.active())return;' in main
 assert 'Nameplate::logicalHeight(c.scale,dpi,c.appearance().nameplate)' in main
 assert 'c.appearance().seconds*1000' in main and 'bubbleEnd=0' in main
@@ -28,6 +28,6 @@ for folder in ['src','tests']:
     for path in (root/folder).glob('*'):
         if path.suffix in ['.h','.cpp']:
             for name in re.findall(r'TextId::(\w+)',path.read_text(encoding='utf-8')):assert name in ids or name=='Count',(path,name)
-assert 'VERSION 1.7.0' in cmake and 'v170_native_center' in cmake and 'v170_appearance_settings' in cmake
+assert 'VERSION 1.7.1' in cmake and 'v170_native_center' in cmake and 'v170_appearance_settings' in cmake
 assert {'assets/** -text','data/dialogue.json -text'} <= set(read('.gitattributes').splitlines())
 print('PASS v170 native page routes/control lifecycle,7 actions/8 states/12+12 styles, translation order, draft/cache/menu guards and unchanged asset policy')

@@ -1,5 +1,21 @@
 # 更新紀錄
 
+## 1.7.1 — 2026-11-30
+
+- 精修十二種名牌的垂直留白，依寵物比例與 DPI 重算裝飾，不壓縮文字或外框 bitmap；原版簡約保留既有桌面外觀。
+- 桌面右鍵精簡為八項，新增「更多設定 / More Settings / その他の設定」，保留通知區恢復入口與原生 MenuLayer。
+- 大型預覽放大並快取全動畫可見範圍；未套用七動作 GIF 使用真實幀延遲播放，單幀素材不偽造動畫，播放後捲回預覽區。
+- 八款原創 GDI+ 動物導覽圖示；原生細捲軸及下拉框主題繪製，高對比沿用系統色及原生操作。
+- 底部按鈕列固定獨立、批次定位及完整 owner-draw 背景清除，避免縮放舊像素殘留。
+- 二十四款樣式卡片分隔縮圖／標題並裁切；套用保留暫時 UI 狀態；同類下拉框上限 272 DIP。
+- 新增 v171 可攜式及 Windows 原生回歸測試，保留原 28 項、既有冷啟動／暖機／20 輪資源斷言及 238 個素材雜湊。
+- 產品 1.7.1／MSIX 1.7.1.0；schema 2、25 身分及商店 Identity 不變。Windows GUI、完整 MSVC CI、GDI/USER 實測及實際 MSIX 仍須驗證，未宣稱通過。
+
+English: Tightened nameplates, eight-entry native context menu, original animal navigation icons, larger alpha-aware animated draft previews, themed native scrolling and combos, stable fixed footer, separated style captions and preserved Apply position. Windows runtime/Store verification pending.
+
+日本語：名札の余白、8 項目の右クリックメニュー、動物ナビゲーション、拡大アニメーションプレビュー、テーマ対応スクロールバー、固定ボタン列、スタイルカード、適用後の位置保持、コンボボックス幅を改善。Windows 実機・Store 検証は未実施。
+
+
 ## 1.7.0 — Fluent UI & RPG Customization
 
 - 新增原生八頁設定中心，22 外觀靜態卡、三組自訂七動作卡、三語八狀態台詞草稿及計時器即時控制，保留完整原生計時編輯器與既有快速選單入口。

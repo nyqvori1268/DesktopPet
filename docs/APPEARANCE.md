@@ -18,3 +18,13 @@
 | 品牌 | 原本正式橘貓／金色鈴鐺 ICO 及 MSIX logo | 沿用現有素材，不重新設計 |
 
 未使用楓之谷、吉伊卡哇或其他第三方遊戲／角色素材。參考圖不納入套件。本次沒有新增產品 PNG 資源，故原 MSIX 固定內容白名單不需要擴大；向量程式碼編譯進 DesktopPet.exe。測試新增對 24 種向量外框的原生畫素幾何差異檢查（Windows 待執行）。
+
+## 1.7.1 預覽與套用 / Preview / プレビュー
+
+點擊自訂動作卡片「預覽」會在大型預覽區播放目前草稿素材、顯示動作名稱，並將預覽區帶回可見範圍；切頁／關閉停止不必要動畫。單幀 PNG／GIF 保持靜態。其他卡片使用靜態縮圖。正式桌面寵物與計時器不受預覽影響。
+
+名牌裝飾上下 padding 由 14 降至 8 DIP（約 43%）；左右裝飾區維持。十二樣式共用 decoration 幾何與 insets；桌面裝飾按寵物比例計算有效 DPI，預覽使用設定中心 DPI，原版簡約桌面名牌保留舊幾何。原圖不變、字型不壓扁、不新增陰影。
+
+Apply keeps the current page, style tab, selected card, logical focus and valid scroll position. More Settings opens Home initially and reuses an existing center without discarding drafts.
+
+「適用」はページ、スタイルタブ、選択、フォーカス、スクロール位置を保持します。「その他の設定」は既存の設定画面と未適用の変更を保持します。

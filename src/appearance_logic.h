@@ -27,7 +27,7 @@ struct PetAppearance{
 };
 inline int panelOpacity(int petPercent,int independent,bool bubble){return bubble?std::clamp(independent,20,100):std::clamp(petPercent,20,100)*std::clamp(independent,20,100)/100;}
 struct DecorationInsets{int x,y,tail;};
-inline DecorationInsets decorationInsets(int index,int dpi,bool bubble){double s=std::max(1,dpi)/96.;return {int(std::ceil((index?28:12)*s)),int(std::ceil((index?14:10)*s)),bubble?int(std::ceil(10*s)):0};}
+inline DecorationInsets decorationInsets(int index,int dpi,bool bubble){double s=std::max(1,dpi)/96.;return {int(std::ceil((index?28:12)*s)),int(std::ceil((bubble?(index?14:10):(index?8:4))*s)),bubble?int(std::ceil(10*s)):0};}
 inline int petIdentity(int species,int coat,int custom){return species==2?22+std::clamp(custom,0,2):species==0?std::clamp(coat,0,4):species==1?5+std::clamp(coat,0,4):species==3?10+std::clamp(coat,0,4):species==4?15:species==5?16+std::clamp(coat,0,2):19+std::clamp(coat,0,2);}
 struct CenterLayout{int sidebar,contentWidth,columns,margin;};
 inline CenterLayout centerLayout(int width,int dpi){int m=std::max(1,16*dpi/96),nav=std::max(1,180*dpi/96),available=std::max(1,width-nav-2*m);return {nav,available,std::max(1,available/std::max(1,150*dpi/96)),m};}

@@ -29,3 +29,7 @@ The renewed cat/dog/budgie/cockatiel/panda atlases are original project artwork 
 The v1.5.0 corrected cat poses and expanded marine key-pose atlases were generated with the built-in image generation tool using existing project artwork as identity references, then processed with deterministic, nearest-neighbor palette/animation tooling. They are project artwork under the same MIT license. The six original ocean OCPs and their provenance remain unchanged in source; the new marine clips are embedded instead. Source atlases, generation specifications and conversion records are retained in assets/ocean/source and assets/renewed/source/cat-corrections.png. No web images, licensed third-party characters, new runtime libraries or audio were added.
 
 The 1.7.0 nameplates, speech-bubble frames and navigation marks are original project vector geometry under MIT (src/decoration.h and src/settings_center.h). They contain no MapleStory, Chiikawa or other third-party game/character graphics. Reference screenshots are not distributed. No new runtime framework or artwork download service was added.
+
+## DesktopPet 1.7.1 navigation drawings
+
+The eight geometric animal line drawings in `src/animal_icons.h` are original DesktopPet code distributed under the project MIT LICENSE. No third-party animal image, emoji, character asset or font glyph is used. Source integrity is recorded in `docs/V171_ICON_INTEGRITY.json`; the original 238 asset/data hashes remain unchanged.
