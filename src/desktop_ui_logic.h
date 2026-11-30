@@ -23,10 +23,18 @@ inline std::optional<UiRect> accessoryPlacement(UiRect pet,UiRect work,int width
  for(auto r:candidates)if(contains(work,r)&&!overlaps(r,pet)&&(!avoid||!overlaps(r,*avoid)))return r;
  return {};
 }
-inline bool fullscreenOnPetMonitor(UiRect foreground,UiRect foregroundMonitor,UiRect petMonitor,bool maximized,bool decorated,bool visible){
- if(!visible||maximized||decorated||foregroundMonitor.x!=petMonitor.x||foregroundMonitor.y!=petMonitor.y||foregroundMonitor.w!=petMonitor.w||foregroundMonitor.h!=petMonitor.h)return false;
- return foreground.x<=petMonitor.x+2&&foreground.y<=petMonitor.y+2&&foreground.x+foreground.w>=petMonitor.x+petMonitor.w-2&&foreground.y+foreground.h>=petMonitor.y+petMonitor.h-2;
+inline bool fullscreenCovers(UiRect window,UiRect monitor,int tolerance=2){
+ if(window.w<=0||window.h<=0||monitor.w<=0||monitor.h<=0)return false;
+ return int64_t(window.x)<=int64_t(monitor.x)+tolerance&&int64_t(window.y)<=int64_t(monitor.y)+tolerance&&int64_t(window.x)+window.w>=int64_t(monitor.x)+monitor.w-tolerance&&int64_t(window.y)+window.h>=int64_t(monitor.y)+monitor.h-tolerance;
 }
+inline bool fullscreenOnPetMonitor(UiRect foreground,UiRect foregroundMonitor,UiRect petMonitor,bool maximized,bool decorated,bool visible,UiRect client={}){
+ if(!visible||foregroundMonitor.x!=petMonitor.x||foregroundMonitor.y!=petMonitor.y||foregroundMonitor.w!=petMonitor.w||foregroundMonitor.h!=petMonitor.h||!fullscreenCovers(foreground,petMonitor))return false;
+ // Browser/video fullscreen may retain MAXIMIZE/CAPTION/THICKFRAME flags.
+ // Actual client coverage is the evidence; ordinary maximized clients exclude chrome/taskbar.
+ if(client.w||client.h)return fullscreenCovers(client,petMonitor,0);
+ return !maximized&&!decorated;
+}
+
 inline int percentageInput(const std::wstring&text,int low,int high){if(text.empty()||text.size()>3||std::any_of(text.begin(),text.end(),[](wchar_t c){return c<L'0'||c>L'9';}))throw std::runtime_error(tr(TextId::S021));int value=std::stoi(text);if(value<low||value>high)throw std::runtime_error(tr(TextId::S021));return value;}
 inline int scalePercentage(const std::wstring&text){if(text.empty()||text.size()>3||std::any_of(text.begin(),text.end(),[](wchar_t c){return c<L'0'||c>L'9';}))throw std::runtime_error(tr(TextId::S021));int value=std::stoi(text);if(value<50||value>300)throw std::runtime_error(tr(TextId::S021));return value;}
 }

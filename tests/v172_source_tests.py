@@ -41,8 +41,8 @@ apply_script=(r/"tools/Apply-Increment.ps1").read_text(encoding="utf-8")
 assert 'if ($Head -ne $Base)' in apply_script and 'merge-base --is-ancestor $Base $Remote' in apply_script
 assert '$Head -ne $Base -or $Remote -ne $Base' not in apply_script
 
-assert "9b7cc3ad67611f8bb86f50b63c4f32c6465e5b1b" in apply_script
-assert "DesktopPet-1.7.4.patch" in apply_script and "DesktopPet-1.7.2.patch" not in apply_script
+assert "ed3c2960f9b8a6fe5505c8f427de9193ddd702ce" in apply_script
+assert "DesktopPet-1.7.4-native-animation-and-fullscreen-fix.patch" in apply_script and "DesktopPet-1.7.2.patch" not in apply_script
 
 # v1.7.4: content-only scrolling, buffered complete owner draw and Apply-only sizing.
 wheel=center.split('if((m==WM_VSCROLL||m==WM_MOUSEWHEEL)',1)[1].split('if(m==WM_GETMINMAXINFO)',1)[0]
@@ -55,3 +55,28 @@ assert 'draft.opacity' not in center.split('void paintPreview(',1)[1].split('voi
 assert 'previewPetExtent(draft.scale' not in center
 assert 'appendReminderMenu' in main and 'hasReminder()?&reminderIds:nullptr' in main
 assert 'c.timers.acknowledge(now())' in main
+
+# Native animation evidence must be recorded after actual drawing and presentation.
+preview=read('src/pet_preview.h');native=read('tests/v171_windows_tests.cpp')
+assert 'std::optional<size_t> draw' in preview and 'return index;' in preview
+paint=center.split('void paintPreview(',1)[1].split('void drawItem(',1)[0]
+assert paint.index('paintedFrame=petPreview.draw')<paint.index('submitted=output.DrawImage')<paint.index('renderedFrame=*paintedFrame')
+assert '++previewPaints;renderedFrame=petPreview.frame()' not in paint
+assert "tracePreview('T')" in center and "tracePreview('P',*paintedFrame)" in center
+assert 'seen.size()==4' in native and 'center.testTimerTicks()>=4' in native and 'loop' in native
+assert 'constexpr ULONGLONG timeout=5000' in native and 'MsgWaitForMultipleObjectsEx' in native
+assert 'if(pass==0)observeAnimation(reused,action,paints)' in native and 'action<7' in native
+assert 'GetTickCount64()+530' not in native and 'seen.insert(reused.testRenderedFrame())' not in native
+
+# Fullscreen changes must retain all animation observation and existing UI behavior.
+full=read('src/fullscreen.h');desktop=read('src/desktop_ui_logic.h')
+for api in ['DWMWA_EXTENDED_FRAME_BOUNDS','DWMWA_CLOAKED','ClientToScreen','GetWindowRect','GetMonitorInfoW','IsIconic','IsWindowVisible']:assert api in full
+assert 'fullscreenCovers(client,petMonitor,0)' in desktop
+assert 'EVENT_OBJECT_LOCATIONCHANGE' in main and 'if(geometryHook)UnhookWinEvent(geometryHook)' in main
+assert 'self->visibilityPending=true;if(!PostMessageW' in main and 'self->visibilityPending=false;self->visibility()' in main
+visibility=main.split('void visibility(){',1)[1].split('void tick()',1)[0]
+assert visibility.index('fullscreenHidden=c.autoHide&&isFullscreen()')<visibility.index('maintainZOrder(was)')
+assert 'pid==GetCurrentProcessId()' in main and 'manualHidden||fullscreenHidden' in main
+assert 'ShowWindow(window,SW_HIDE);ShowWindow(bubble,SW_HIDE);nameplate.hide()' in visibility
+assert 'SetTimer(window,1,1000,nullptr)' in main
+assert 'center.testTimerTicks()>=4' in native and 'seen.size()==4' in native

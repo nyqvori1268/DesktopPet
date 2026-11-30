@@ -27,6 +27,10 @@ class SettingsCenter{
  unsigned previewPaints=0;size_t renderedFrame=0;
 #ifdef PET_CENTER_TESTING
  unsigned navPaints=0,fullLayouts=0;
+ struct PreviewEvent{uint64_t at=0;size_t frame=SIZE_MAX;unsigned delay=0;char kind=0;bool visible=false,update=false;};
+ std::array<PreviewEvent,512>previewEvents{};size_t previewEventCount=0;unsigned previewEventDrops=0,previewTimerTicks=0;uint64_t previewTraceEpoch=0;bool previewTraceEnabled=false;
+ void tracePreview(char kind,size_t frame=SIZE_MAX,unsigned delay=0){if(!previewTraceEnabled)return;if(previewEventCount==previewEvents.size()){++previewEventDrops;return;}previewEvents[previewEventCount++]={GetTickCount64()-previewTraceEpoch,frame,delay,kind,preview&&IsWindowVisible(preview)&&!IsIconic(window),preview&&GetUpdateRect(preview,nullptr,FALSE)!=FALSE};}
+
 #endif
  static constexpr TextId pages[]{TextId::HomePage,TextId::PetsPage,TextId::CustomPage,TextId::TimersPage,TextId::DialoguePage,TextId::AppearancePage,TextId::GeneralPage,TextId::AboutPage};
  static constexpr TextId actions[]{TextId::IdleAction,TextId::ActionBlink,TextId::ActionSleep,TextId::ActionHappy,TextId::ActionAngry,TextId::ActionHeart,TextId::ActionRemind};
@@ -49,7 +53,13 @@ class SettingsCenter{
  void captureDialogue(){if(page!=4||!dialogueLoaded)return;for(int state=0;state<8;++state)if(auto w=control(400+state)){auto context=ImmGetContext(w);if(context){ImmNotifyIME(context,NI_COMPOSITIONSTR,CPS_COMPLETE,0);ImmReleaseContext(w,context);}dialogueDraft[size_t(talkLanguage)][size_t(state)]=controlText(w);}DialogueBuffers buffers;for(int language=0;language<3;++language)for(int state=0;state<8;++state)buffers[size_t(language)][size_t(state)]=utf8(dialogueDraft[size_t(language)][size_t(state)]);draft.profiles[size_t(slot)]=editedDialogues(draft.profiles[size_t(slot)],buffers,SendMessageW(control(412),BM_GETCHECK,0,0)==BST_CHECKED);draft.profiles[size_t(slot)].genericFallback=SendMessageW(control(413),BM_GETCHECK,0,0)==BST_CHECKED;}
  void flush(){if(auto w=control(110)){auto context=ImmGetContext(w);if(context){ImmNotifyIME(context,NI_COMPOSITIONSTR,CPS_COMPLETE,0);ImmReleaseContext(w,context);}}if(page==4)captureDialogue();if((page==0||page==5)&&control(110)){auto value=utf8(controlText(control(110)));if(value!=draft.effectiveName())draft.rename(value);}if(page==2&&control(110)){auto value=utf8(controlText(control(110)));validatePetName(value);auto&p=draft.profiles[size_t(slot)];if(value!=draft.profileName(slot)){p.name=value;p.nameDefault=false;if(draft.pet==2&&draft.activeCustom==slot)draft.syncName();}}}
  bool previewSetup(){try{if(page==2||page==4){Config pet=draft;pet.pet=2;pet.activeCustom=slot;pet.syncName();petPreview.select(pet,page==2?action:0,staging);}else petPreview.select(draft,0,staging);if(petPreview.clip().frames.empty()){if(status)SetWindowTextW(status,tw(TextId::EmptyAsset));return false;}return true;}catch(const std::exception&e){if(status)SetWindowTextW(status,wide(currentSystemText(e.what())).c_str());petPreview.clear();return false;}}
- void animationTimer(){KillTimer(window,1);KillTimer(window,2);if(IsWindowVisible(window)&&petPreview.animated()&&(page==0||page==2||page==4||page==5))SetTimer(window,1,std::max(1u,petPreview.nextDelay()),nullptr);if(IsWindowVisible(window)&&page==3)SetTimer(window,2,1000,nullptr);}
+ void animationTimer(){KillTimer(window,1);KillTimer(window,2);if(IsWindowVisible(window)&&petPreview.animated()&&(page==0||page==2||page==4||page==5)){const unsigned delay=std::max(1u,petPreview.nextDelay());auto timer=SetTimer(window,1,delay,nullptr);
+#ifdef PET_CENTER_TESTING
+ tracePreview(timer?'A':'F',SIZE_MAX,delay);
+#else
+ (void)timer;
+#endif
+ }if(IsWindowVisible(window)&&page==3)SetTimer(window,2,1000,nullptr);}
  void build(bool preserve=false){int savedScroll=scroll,focusId=GetFocus()&&IsChild(content,GetFocus())?GetDlgCtrlID(GetFocus()):0;building=true;for(auto&i:items)DestroyWindow(i.hwnd);items.clear();preview=nullptr;cards.clear();scroll=0;theme.sync(window,true,draft.uiTheme);fonts();
   if(page==0||page==2||page==4||page==5)preview=add(L"STATIC",900,tw(TextId::Preview),SS_OWNERDRAW);
   if(page==0){label(100,TextId::CurrentPet);edit(110,wide(draft.effectiveName()));label(111,TextId::NameRemaining);label(120,TextId::S148);slider(121,50,300,draft.scale);edit(122,std::to_wstring(draft.scale),3);label(123,TextId::S149);slider(124,20,100,draft.opacity);edit(125,std::to_wstring(draft.opacity),3);check(130,TextId::ShowNameplate,draft.showNameplate);check(131,TextId::DialogueEnabled,draft.dialogueEnabled);check(132,TextId::S150,draft.top);check(133,TextId::S151,draft.pass);check(134,TextId::S083,draft.startup);button(140,TextId::PetsPage);button(141,TextId::TimersPage);}
@@ -90,12 +100,26 @@ class SettingsCenter{
  void positionContent(){SCROLLINFO info{sizeof(info),SIF_POS};info.nPos=scroll;SetScrollInfo(scrollbar,SB_CTL,&info,TRUE);HDWP batch=BeginDeferWindowPos(int(items.size()));for(auto&i:items)positionChild(batch,i.hwnd,px(i.x),px(i.y)-scroll,px(i.w),px(i.h));if(batch)EndDeferWindowPos(batch);RedrawWindow(content,nullptr,nullptr,RDW_INVALIDATE|RDW_ALLCHILDREN);}
 
  void refreshStatus(){if(page==3&&live){for(int i=0;i<3;++i){auto&t=live->timers.at(Mode(i));auto state=t.pending?TextId::TimerPending:t.paused?TextId::TimerPaused:t.running?TextId::TimerRunning:TextId::TimerStopped;setTextIfChanged(control(310+i),std::wstring(tw(state))+L" · "+wide(clockText(displayedRemaining(t,now()))));setTextIfChanged(control(340+i),tw(t.paused?TextId::S110:TextId::S111));EnableWindow(control(340+i),t.running);}}if(auto w=control(111)){auto metrics=petNameMetrics(utf8(controlText(control(110))));setTextIfChanged(w,wf(TextId::NameRemaining,{std::to_wstring(12-metrics.units)}));}}
- void paintPreview(HDC dc,RECT r){++previewPaints;renderedFrame=petPreview.frame();using namespace Gdiplus;RECT clip{};if(GetClipBox(dc,&clip)==ERROR||!IntersectRect(&clip,&clip,&r))return;Bitmap bitmap(std::max(1,int(clip.right-clip.left)),std::max(1,int(clip.bottom-clip.top)),PixelFormat32bppPARGB);Graphics g(&bitmap);g.Clear(vectorColor(unsigned(GetRValue(theme.card))<<16|unsigned(GetGValue(theme.card))<<8|GetBValue(theme.card)));g.TranslateTransform(float(-clip.left),float(-clip.top));previewSetup();auto parts=preparePreview(r.right-r.left);auto group=layoutPreviewGroup(float(r.right-r.left),float(r.bottom-r.top),parts.pet,parts.bubble,parts.nameplate,float(px(8)),float(px(8)));
-  auto&box=group.pet;if(box.w>0&&box.h>0){float w=box.w/1.02f,h=box.h/1.02f;petPreview.draw(g,RectF(box.x+(box.w-w)/2,box.y+box.h-h,w,h),true,centerPetOpacity);}
+ void paintPreview(HDC dc,RECT r){using namespace Gdiplus;RECT clip{};if(GetClipBox(dc,&clip)==ERROR||!IntersectRect(&clip,&clip,&r)){
+#ifdef PET_CENTER_TESTING
+ tracePreview('C');
+#endif
+ return;}Bitmap bitmap(std::max(1,int(clip.right-clip.left)),std::max(1,int(clip.bottom-clip.top)),PixelFormat32bppPARGB);Graphics g(&bitmap);g.Clear(vectorColor(unsigned(GetRValue(theme.card))<<16|unsigned(GetGValue(theme.card))<<8|GetBValue(theme.card)));g.TranslateTransform(float(-clip.left),float(-clip.top));previewSetup();auto parts=preparePreview(r.right-r.left);auto group=layoutPreviewGroup(float(r.right-r.left),float(r.bottom-r.top),parts.pet,parts.bubble,parts.nameplate,float(px(8)),float(px(8)));
+  std::optional<size_t>paintedFrame;auto&box=group.pet;if(box.w>0&&box.h>0){float w=box.w/1.02f,h=box.h/1.02f;paintedFrame=petPreview.draw(g,RectF(box.x+(box.w-w)/2,box.y+box.h-h,w,h),true,centerPetOpacity);}
   Config pet=draft;if(page==2||page==4){pet.pet=2;pet.activeCustom=slot;pet.syncName();}auto&appearance=pet.appearance();
   if(group.bubble.h>0){auto&b=group.bubble;decorPreview[1].drawPrepared(g,RectF(b.x,b.y,b.w,b.h),panelOpacity(centerPetOpacity,appearance.bubble.opacity,true));}
   if(group.nameplate.h>0){auto&b=group.nameplate;decorPreview[0].drawPrepared(g,RectF(b.x,b.y,b.w,b.h),panelOpacity(centerPetOpacity,appearance.nameplate.opacity,false));}
-  Graphics output(dc);output.DrawImage(&bitmap,int(clip.left),int(clip.top));
+  g.Flush(FlushIntentionSync);const bool composed=g.GetLastStatus()==Ok;Graphics output(dc);const auto submitted=output.DrawImage(&bitmap,int(clip.left),int(clip.top));output.Flush(FlushIntentionSync);
+  const bool completePet=box.w>0&&box.h>0&&box.x>=clip.left&&box.y>=clip.top&&box.x+box.w<=clip.right&&box.y+box.h<=clip.bottom;
+  if(paintedFrame&&completePet&&composed&&submitted==Ok&&output.GetLastStatus()==Ok){++previewPaints;renderedFrame=*paintedFrame;
+#ifdef PET_CENTER_TESTING
+ tracePreview('P',*paintedFrame);
+#endif
+  }else{
+#ifdef PET_CENTER_TESTING
+ tracePreview('S');
+#endif
+  }
  }
  void drawItem(DRAWITEMSTRUCT*item){int id=int(item->CtlID);if(item->CtlType==ODT_COMBOBOX){auto r=item->rcItem;bool selected=(item->itemState&ODS_SELECTED)!=0;FillRect(item->hDC,&r,selected?GetSysColorBrush(COLOR_HIGHLIGHT):theme.cardBrush);SetBkMode(item->hDC,TRANSPARENT);SetTextColor(item->hDC,selected?GetSysColor(COLOR_HIGHLIGHTTEXT):theme.foreground);auto old=SelectObject(item->hDC,font);if(item->itemID!=UINT(-1)){int n=int(SendMessageW(item->hwndItem,CB_GETLBTEXTLEN,item->itemID,0));if(n>=0&&n<4096){std::wstring text(size_t(n)+1,0);SendMessageW(item->hwndItem,CB_GETLBTEXT,item->itemID,LPARAM(text.data()));r.left+=px(6);DrawTextW(item->hDC,text.c_str(),n,&r,DT_LEFT|DT_VCENTER|DT_SINGLELINE|DT_NOPREFIX);}}if(item->itemState&ODS_FOCUS)DrawFocusRect(item->hDC,&r);SelectObject(item->hDC,old);return;}if(id==900){paintPreview(item->hDC,item->rcItem);return;}bool selected=(id>=100&&id<108&&id-100==page)||(id>=250&&id<253&&id-250==slot)||(id>=270&&id<277&&id-270==action)||(id>=394&&id<397&&id-394==talkLanguage)||(id==500&&!appearancePart)||(id==501&&appearancePart)||(id>=510&&id<522&&id-510==decorationIndex(look().id));if(id>=200&&id<222)selected=id-200==petIdentity(draft.pet,draft.coat,draft.activeCustom);auto text=controlText(item->hwndItem);if(id>=100&&id<108){
 #ifdef PET_CENTER_TESTING
@@ -156,7 +180,15 @@ class SettingsCenter{
   if(m==WM_MEASUREITEM){auto measure=reinterpret_cast<MEASUREITEMSTRUCT*>(lp);measure->itemHeight=px(28);return TRUE;}
   if(m==WM_DRAWITEM){try{paintItem(reinterpret_cast<DRAWITEMSTRUCT*>(lp));}catch(const std::exception&e){SetWindowTextW(status,wide(currentSystemText(e.what())).c_str());}return TRUE;}
   if(m==WM_CTLCOLORSTATIC||m==WM_CTLCOLOREDIT||m==WM_CTLCOLORBTN||m==WM_CTLCOLORLISTBOX)return LRESULT(theme.color(HDC(wp),m==WM_CTLCOLOREDIT||m==WM_CTLCOLORLISTBOX||(w==content&&(m==WM_CTLCOLORSTATIC||m==WM_CTLCOLORBTN))));
-  if(m==WM_SIZE&&w==window){if(wp==SIZE_MINIMIZED){KillTimer(w,1);KillTimer(w,2);}else{layout();animationTimer();}return 0;}if(m==WM_TIMER){if(wp==1){KillTimer(window,1);if(preview&&IsWindowVisible(window)&&!IsIconic(window)){InvalidateRect(preview,nullptr,FALSE);animationTimer();}}else if(wp==2)refreshStatus();return 0;}
+  if(m==WM_SIZE&&w==window){if(wp==SIZE_MINIMIZED){KillTimer(w,1);KillTimer(w,2);}else{layout();animationTimer();}return 0;}if(m==WM_TIMER){if(wp==1){KillTimer(window,1);
+#ifdef PET_CENTER_TESTING
+ ++previewTimerTicks;tracePreview('T');
+#endif
+ if(preview&&IsWindowVisible(window)&&!IsIconic(window)){InvalidateRect(preview,nullptr,FALSE);
+#ifdef PET_CENTER_TESTING
+ tracePreview('I');
+#endif
+ animationTimer();}}else if(wp==2)refreshStatus();return 0;}
   if((m==WM_VSCROLL||m==WM_MOUSEWHEEL)&&w==content){if(lp&&HWND(lp)!=scrollbar&&m==WM_VSCROLL)return 0;RECT r{};GetClientRect(content,&r);SCROLLINFO info{sizeof(info),SIF_ALL};GetScrollInfo(scrollbar,SB_CTL,&info);int next=scroll;if(m==WM_MOUSEWHEEL)next-=GET_WHEEL_DELTA_WPARAM(wp)*px(48)/WHEEL_DELTA;else{switch(LOWORD(wp)){case SB_LINEUP:next-=px(28);break;case SB_LINEDOWN:next+=px(28);break;case SB_PAGEUP:next-=r.bottom;break;case SB_PAGEDOWN:next+=r.bottom;break;case SB_THUMBTRACK:case SB_THUMBPOSITION:next=info.nTrackPos;break;case SB_TOP:next=0;break;case SB_BOTTOM:next=extent;break;}}next=std::clamp(next,0,std::max(0,extent-int(r.bottom)));if(next!=scroll){scroll=next;positionContent();}return 0;}
   if(m==WM_GETMINMAXINFO){auto p=reinterpret_cast<MINMAXINFO*>(lp);p->ptMinTrackSize={px(760),px(560)};return 0;}
   if(m==WM_DPICHANGED){dpi=HIWORD(wp);auto r=reinterpret_cast<RECT*>(lp);SetWindowPos(window,nullptr,r->left,r->top,r->right-r->left,r->bottom-r->top,SWP_NOZORDER|SWP_NOACTIVATE);fonts();dropThumbs();brandWindow(window);layout();return 0;}
@@ -171,6 +203,11 @@ public:
  ~SettingsCenter(){if(window)DestroyWindow(window);navigation.clear();cleanupStage();for(auto&layer:decorPreview)layer.clear();if(token)Gdiplus::GdiplusShutdown(token);}
  HWND hwnd()const{return window;}
 #ifdef PET_CENTER_TESTING
+ void testBeginPreviewTrace(){previewEventCount=0;previewEventDrops=previewTimerTicks=0;previewTraceEpoch=GetTickCount64();previewTraceEnabled=true;}
+ void testEndPreviewTrace(){previewTraceEnabled=false;}
+ size_t testPreviewEvents()const{return previewEventCount;}const auto&testPreviewEvent(size_t index)const{return previewEvents.at(index);}
+ unsigned testPreviewDrops()const{return previewEventDrops;}unsigned testTimerTicks()const{return previewTimerTicks;}uint64_t testTraceEpoch()const{return previewTraceEpoch;}
+ HWND testPreviewWindow()const{return preview;}
  unsigned testNavPaints()const{return navPaints;}unsigned testLayouts()const{return fullLayouts;}
  unsigned testPaints()const{return previewPaints;}size_t testRenderedFrame()const{return renderedFrame;}
  PreviewGroup testPreviewGroup(){RECT r{};GetClientRect(preview,&r);auto p=preparePreview(r.right);return layoutPreviewGroup(float(r.right),float(r.bottom),p.pet,p.bubble,p.nameplate,float(px(8)),float(px(8)));}
