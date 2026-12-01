@@ -1,8 +1,20 @@
 # DesktopPet - 寵物鐘
 
-DesktopPet 1.7.5 是免費、MIT 開源、完全無聲的原生 Windows 11 x64 桌面寵物。22 款內建外觀、三組自訂 PNG／GIF 寵物、三語介面及台詞、名牌、大小／透明度滑桿、三種並行計時器均保留。無廣告、帳號、遙測或線上翻譯，核心功能離線使用。
+DesktopPet 1.7.6 是免費、MIT 開源、完全無聲的原生 Windows 11 x64 桌面寵物。22 款內建外觀、三組自訂 PNG／GIF 寵物、三語介面及台詞、名牌、大小／透明度滑桿、三種並行計時器均保留。無廣告、帳號、遙測或線上翻譯，核心功能離線使用。
 
 自 1.6.0 起，正式發行僅透過 Microsoft Store；GitHub 提供原始碼及問題回報，舊版 Release／Tag 屬歷史發行，不再建立新版 Portable ZIP 或自建更新包。**v1.6.0 已通過認證（依維護者提供資訊）；v1.7.0 已進行 Microsoft Store Package Flight 實機測試；v1.7.1 已正式於 Microsoft Store 發布（維護者提供資訊）；v1.7.2 已完成 Commit／Push、MSIX 建置與 Windows 實機測試（維護者提供資訊）；v1.7.3 待驗收。** 可由程式選單「在 Microsoft Store 中查看」開啟產品 `9PJX618SDX76`，下載及更新均由商店處理。
+
+## 1.7.6 計時器與原生介面精修
+
+- 倒數固定 0～23 時、0～59 分／秒，上限23:59:59；舊超長倒數讀取時正規化。循環提醒原有24小時與鬧鐘排程保留。
+- 三種計時器採固定680 DIP目標寬度、緊湊版面並適應工作區；一般100% DPI環境完整顯示，實際空間不足時保留捲動。
+- 設定中心開啟期間暫時降低桌面寵物群組的實際視窗層級，並維持中心高於寵物／名牌／泡泡；關閉時依目前置頂偏好恢復，不更改保存值或增加置頂輪詢。
+- 主頁與外觀滑桿共用原生無刻度樣式、320 DIP目標軌道與68 DIP數值框；寵物大小／透明度調整視窗亦移除多餘刻度，保留滑桿軌道、焦點及鍵盤操作。
+- 七動作卡片、待機引導、三槽與GIF預覽、所有提醒與安全防護均保留。產品1.7.6／MSIX1.7.6.0，Windows原生／MSIX仍待驗收。
+
+Countdown now ends at23:59:59. Timer windows use compact fixed-width layouts with work-area fallback. Settings remain above the desktop pet group without changing the saved topmost preference. Shared native sliders keep their tracks and keyboard controls while hiding ticks.
+
+カウントダウンは23:59:59までです。タイマーは固定幅のコンパクトな配置と作業領域のフォールバックを使用します。保存済みの最前面設定を変えず設定画面をペットより上に保ち、共通スライダーの不要な目盛りを非表示にします。
 
 ## 1.7.5 自訂寵物動作卡片與匯入引導
 
@@ -74,7 +86,7 @@ ctest --test-dir build -C Release --output-on-failure
 ./tools/Package-Store.ps1 -Mode Submission
 ```
 
-主程式需正確的套件身分執行；直接啟動未封裝 EXE 會停止並提示。原生測試可在未封裝環境獨立執行。本次v1.7.5 Windows GUI／MSVC／MSIX／WACK 驗證尚待執行，見 [發布及驗收清單](docs/RELEASE.md)；歷史 v1.7.4 清單保留於 docs/V174_TESTING.md。Submission 產生普通未簽署 MSIX，保留核發 Publisher，由 Partner Center 驗證後交由 Microsoft Store 簽署；本機開發簽署與正式提交分開。不得變更 Publisher 以使用 unsigned marker。
+主程式需正確的套件身分執行；直接啟動未封裝 EXE 會停止並提示。原生測試可在未封裝環境獨立執行。本次v1.7.6 Windows GUI／MSVC／MSIX／WACK 驗證尚待執行，見 [發布及驗收清單](docs/RELEASE.md)；歷史 v1.7.4 清單保留於 docs/V174_TESTING.md。Submission 產生普通未簽署 MSIX，保留核發 Publisher，由 Partner Center 驗證後交由 Microsoft Store 簽署；本機開發簽署與正式提交分開。不得變更 Publisher 以使用 unsigned marker。
 
 [商店發布流程](docs/RELEASE.md)／[測試及移除項目對照](docs/STORE_TESTING.md)／[安全政策](SECURITY.md)。CI 保留 Server 2022 相容測試，Server 2025 執行封裝並記錄實際測試 kernel 的 MaxVersionTested；這不代表 Windows 11 GUI 或商店認證已通過。
 

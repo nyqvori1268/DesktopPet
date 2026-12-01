@@ -81,8 +81,8 @@ static void timerRegressions(){
  }
  Timer legacyPending;auto previous=t.json();previous["pending"]=true;previous["snooze"]=0;previous["due"]=999999;legacyPending.load(previous,true);check(legacyPending.pending&&legacyPending.due==0,"old fixed-phase pending snapshot safely normalizes");
  TimerModes queued;queued.at(Mode::Interval).interval=60;queued.at(Mode::Interval).start(1000);queued.at(Mode::Countdown).interval=60;queued.at(Mode::Countdown).start(1000);queued.tick(1060);queued.acknowledge(5000);check(queued.front()==1&&queued.at(Mode::Interval).due==0,"confirming countdown cannot release waiting interval");queued.acknowledge(9000);check(!queued.pending()&&queued.at(Mode::Interval).due==9060,"queued interval starts only on its own confirmation");
- // UI and core share the same interval bound; other modes keep seven days.
- check(Timer::maxInterval(Mode::Interval)==86400&&Timer::maxInterval(Mode::Countdown)==604800,"mode-specific limits");
+ // Countdown is limited to23:59:59; intervals retain24h and alarm metadata stays compatible.
+ check(Timer::maxInterval(Mode::Interval)==86400&&Timer::maxInterval(Mode::Countdown)==86399,"mode-specific limits");
  for(int duration:{0,1,86399,86400,86401,86460,90000,604800}){
   Timer interval;interval.mode=Mode::Interval;interval.interval=duration;
   check(interval.validInterval()==(duration>=1&&duration<=86400),"interval validity boundary");
@@ -91,7 +91,7 @@ static void timerRegressions(){
  }
  Json legacy;legacy["mode"]=int(Mode::Interval);legacy["interval"]=604800;legacy["running"]=true;legacy["due"]=605800;legacy["remaining"]=604700;
  Timer migrated;migrated.load(legacy,true);check(migrated.interval==86400&&migrated.due==87400&&migrated.remaining==86400,"legacy interval and active phase normalized");
- legacy["mode"]=int(Mode::Countdown);migrated=Timer{};migrated.load(legacy,true);check(migrated.interval==604800&&migrated.due==605800,"countdown legacy limit unchanged");
+ legacy["mode"]=int(Mode::Countdown);migrated=Timer{};migrated.load(legacy,true);check(migrated.interval==86399&&migrated.due==87399&&migrated.remaining==86399,"legacy countdown interval, active phase and remaining normalize to 23:59:59");
  legacy["mode"]=int(Mode::Alarm);migrated=Timer{};migrated.load(legacy,true);check(migrated.interval==604800,"alarm configuration limit unchanged");
 }
 static std::vector<unsigned char> fixture(const std::string&name){

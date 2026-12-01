@@ -7,7 +7,8 @@
 using namespace pet;
 static unsigned checks=0;
 static void require(bool ok,const char*why){++checks;if(!ok)throw std::runtime_error(why);}
-int main(){try{
+int main(){try{for(bool top:{false,true}){require(desktopTopmost(top,false)==top&&!desktopTopmost(top,true),"settings temporarily demotes desktop band without changing configured choice");}
+
  // Apply-only controls keep a fixed normalized preview and bounded row width.
  require(centerPetScale==100&&centerPetOpacity==100,"center preview ignores desktop size and opacity");
  for(int available:{1,160,320,480,1200})require(boundedPetSliderWidth(available)==std::min(320,available),"pet sliders stay bounded and shrink in narrow windows");

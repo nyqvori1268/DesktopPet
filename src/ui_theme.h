@@ -28,6 +28,10 @@ public:
 inline void positionChild(ChildPositionBatch&batch,HWND child,int x,int y,int w,int h){batch.add(child,x,y,w,h);}
 
 inline bool windowAbove(HWND first,HWND second){for(auto w=GetTopWindow(nullptr);w;w=GetWindow(w,GW_HWNDNEXT)){if(w==first)return true;if(w==second)return false;}return false;}
+// Keep the native settings window above the pet group without activation or timers.
+inline void keepPetBelowSettings(HWND center,HWND body,HWND plate,HWND bubble){if(!center)return;bool above=windowAbove(bubble,plate);HWND layers[]{body,above?plate:bubble,above?bubble:plate};for(auto layer:layers)if(layer&&windowAbove(layer,center))SetWindowPos(layer,center,0,0,0,0,SWP_NOMOVE|SWP_NOSIZE|SWP_NOACTIVATE|SWP_NOOWNERZORDER);}
+inline constexpr DWORD sliderControlStyle=WS_TABSTOP|TBS_HORZ|TBS_NOTICKS;
+
 // Change only the band; owned accessories are ordered explicitly after the pet.
 inline void setWindowTopmost(HWND window,bool top){if(window)SetWindowPos(window,top?HWND_TOPMOST:HWND_NOTOPMOST,0,0,0,0,SWP_NOMOVE|SWP_NOSIZE|SWP_NOACTIVATE|SWP_NOOWNERZORDER);}
 inline void setTextIfChanged(HWND control,const std::wstring&text){if(controlText(control)!=text)SetWindowTextW(control,text.c_str());}

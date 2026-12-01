@@ -87,7 +87,7 @@ inline constexpr std::array<Translation,size_t(TextId::Count)> translations{{
  {"S070", {"星期（例：日一三五）", "Days (e.g. Sun Mon Wed)", "曜日（例：日 月 水）"}},
  {"S071", {"日一二三四五六", "Sun Mon Tue Wed Thu Fri Sat", "日 月 火 水 木 金 土"}},
  {"S072", {"時（0～24）", "Hours (0–24)", "時間（0～24）"}},
- {"S073", {"時（0～168）", "Hours (0–168)", "時間（0～168）"}},
+ {"S073", {"時（0～23）", "Hours (0–23)", "時間（0～23）"}},
  {"S074", {"秒（0～59）", "Seconds (0–59)", "秒（0～59）"}},
  {"S075", {"提醒標題", "Reminder title", "リマインダーのタイトル"}},
  {"S076", {"提醒文字", "Reminder message", "リマインダーのメッセージ"}},

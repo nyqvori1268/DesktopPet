@@ -38,3 +38,5 @@ inline bool fullscreenOnPetMonitor(UiRect foreground,UiRect foregroundMonitor,Ui
 inline int percentageInput(const std::wstring&text,int low,int high){if(text.empty()||text.size()>3||std::any_of(text.begin(),text.end(),[](wchar_t c){return c<L'0'||c>L'9';}))throw std::runtime_error(tr(TextId::S021));int value=std::stoi(text);if(value<low||value>high)throw std::runtime_error(tr(TextId::S021));return value;}
 inline int scalePercentage(const std::wstring&text){if(text.empty()||text.size()>3||std::any_of(text.begin(),text.end(),[](wchar_t c){return c<L'0'||c>L'9';}))throw std::runtime_error(tr(TextId::S021));int value=std::stoi(text);if(value<50||value>300)throw std::runtime_error(tr(TextId::S021));return value;}
 }
+
+namespace pet { inline constexpr bool desktopTopmost(bool configured,bool settingsOpen){return configured&&!settingsOpen;} }

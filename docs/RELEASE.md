@@ -15,7 +15,7 @@ v1.6.0 已通過認證（維護者提供資訊）；v1.7.0 已進行 Package Fli
 | Package Family | nyqvori1268.DesktopPet-_hv0fb76ej9ykc |
 | Store ID | 9PJX618SDX76 |
 
-Identity 尾端連字號不可移除。產品版本只有 CMake 的 `project(... VERSION ...)` 一個來源；RC、關於介面使用生成的 build_config；MSIX 由產品版附加 `.0`，本次 `1.7.5.0`，x64。不得使用特殊 unsigned marker 修改 Publisher。
+Identity 尾端連字號不可移除。產品版本只有 CMake 的 `project(... VERSION ...)` 一個來源；RC、關於介面使用生成的 build_config；MSIX 由產品版附加 `.0`，本次 `1.7.6.0`，x64。不得使用特殊 unsigned marker 修改 Publisher。
 
 ## 建置及驗證
 
@@ -24,7 +24,7 @@ Identity 尾端連字號不可移除。產品版本只有 CMake 的 `project(...
 3. `ctest --test-dir build -C Release --output-on-failure`、`./tools/Test-PE.ps1`。保留 `/MT`、ASLR、DEP、CFG、GS 及 System32 DLL 政策。審閱 EXE SHA-256。
 4. `./tools/Package-Store.ps1 -Mode Submission`。腳本重新執行 CTest、PE 與敏感資料檢查，以 Windows SDK MakeAppx 正常驗證／封裝／解包，再驗證身分、版本、能力、固定內容白名單與逐檔雜湊。遇錯即停，不使用 `/nv`。
 5. MinVersion 固定 `10.0.22000.0`（Windows 11）。MaxVersionTested 取執行這批測試的實際 OS kernel，未提供第四段時為 `.0`；低於最低版禁止打包。CI 的 Server 2022 只驗證相容性；Server 2025 負責封裝。Server 測試不代表 Windows 11 GUI／DWM／多螢幕或商店認證。
-6. 產物為 `dist/DesktopPet-1.7.5.0-submission.msix` 及 `.sha256`，無 Portable ZIP、Updater、測試 EXE、使用者資料或來源圖集。隨附 Runtime 為靜態 C++ CRT，Windows 系統元件由 OS 提供。
+6. 產物為 `dist/DesktopPet-1.7.6.0-submission.msix` 及 `.sha256`，無 Portable ZIP、Updater、測試 EXE、使用者資料或來源圖集。隨附 Runtime 為靜態 C++ CRT，Windows 系統元件由 OS 提供。
 
 腳本使用新建的 GUID 暫存目錄，不遞迴刪除任何任意資料夾；成功及失敗均輸出／保留其位置供檢查，確認後只刪除這些明確路徑。該目錄沒有使用者設定。
 
@@ -64,3 +64,12 @@ CI 僅 build/test/pack/upload Artifact/provenance，不建 GitHub Release、不�
 5. 執行原有 PE 安全防護、素材及敏感資料檢查、MakeAppx、SHA-256、Provenance 與 MSIX 安裝／升級驗收，確認正式 Store Identity、LocalFolder、schema2、246項素材不變。
 
 Linux CTest、交叉編譯及 Patch 套用驗證不能替代上述原生測試；未實際執行的項目必須明確列為待驗證。版本升級本身不代表已完成 Windows 原生／MSIX 驗收。
+
+
+## 1.7.6 計時器與介面實機驗收
+
+產品1.7.6／MSIX1.7.6.0。1366×768與1920×1080、100%／125%／150%／200% DPI及多螢幕工作區：確認三種計時器固定寬度與完整欄位、底部按鈕；空間不足時可捲至全部內容。倒數23:59:59、23↔0、59↔0、手動非法值、快速時間與舊資料正規化皆須驗收。
+
+設定中心開關、正在顯示名牌／提醒泡泡、置頂開／關、外部置頂切換與全螢幕隱藏均須驗收；不應改使用者保存值、移動寵物、重啟動畫或搶奪其他程式焦點。主頁／外觀／大小透明度視窗確認無額外滑桿刻度，軌道、控制點、焦點與鍵盤可用，主頁／外觀軌道及數值框不隨寬視窗拉長。
+
+保留Windows2022／2025全37 CTest、真實WM_TIMER七動作四幀順序循環、原生批次定位備援及完整20輪壓力／原資源上限；再執行原有PE／MSIX／資料升級／Store Identity驗收。Linux及交叉編譯不代表Windows原生通過。

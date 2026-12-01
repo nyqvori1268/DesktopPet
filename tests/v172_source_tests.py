@@ -21,7 +21,7 @@ assert '--no-pager @args' in a and '$LASTEXITCODE -ne 0' in a
 assert "if ($Mode -ne 'git-text') { throw" in a and 'hash-object "--path=$Relative"' in a
 assert "'filter', 'working-tree-encoding'" in a and 'Canonical text content mismatch' in a
 assert 'reset --hard' not in a and 'git clean' not in a
-assert 'VERSION 1.7.5' in read('CMakeLists.txt')
+assert 'VERSION 1.7.6' in read('CMakeLists.txt')
 baseline=json.loads(read('tests/fixtures/store_asset_hashes.json'));assert len(baseline)==246
 for p,digest in baseline.items():assert hashlib.sha256((r/p).read_bytes()).hexdigest()==digest,p
 print('PASS v172 independent raster keys/DPI-only geometry, measured centered preview, unchanged stress guards, strict Git normalization and246 exact assets')
@@ -31,7 +31,7 @@ assert 'visibility,top,pass,settings' in menu and 'ids.top,tw(c.top?TextId::Disa
 assert 'Visibility,Top,Pass,OpenCenter,Exit' in main and 'case Top:c.top=!c.top;applyTopmost();persist();break;' in main
 assert 'if(id!=Top)lastInput=GetTickCount64()' in main
 apply=main.split('void applyTopmost(){',1)[1].split('\n',1)[0]
-for required in ['setWindowTopmost(window,c.top)','nameplate.setTopmost(c.top)','bubbleRenderer.setTopmost(bubble,c.top)','settingsCenter.topmostStatus(c.top)']:assert required in apply
+for required in ['setWindowTopmost(window,desktopTopmost(c.top,settingsOpen))','nameplate.setTopmost(desktopTopmost(c.top,settingsOpen))','bubbleRenderer.setTopmost(bubble,desktopTopmost(c.top,settingsOpen))','settingsCenter.topmostStatus(c.top)']:assert required in apply
 for forbidden in ['clampPosition','SetForegroundWindow','action=','speech.clear','timers.']:assert forbidden not in apply
 assert 'SWP_NOMOVE|SWP_NOSIZE|SWP_NOACTIVATE|SWP_NOOWNERZORDER' in theme
 assert 'syncCenterTopmost(base,draft,enabled)' in center and 'if(!edited)draft.top=top' in centerlogic
@@ -41,8 +41,8 @@ apply_script=(r/"tools/Apply-Increment.ps1").read_text(encoding="utf-8")
 assert 'if ($Head -ne $Base)' in apply_script and 'merge-base --is-ancestor $Base $Remote' in apply_script
 assert '$Head -ne $Base -or $Remote -ne $Base' not in apply_script
 
-assert "9a645d3982be6972252aa5aef8429382dfcc9fff" in apply_script
-assert "DesktopPet-1.7.5.patch" in apply_script and "DesktopPet-1.7.2.patch" not in apply_script
+assert "80bb45c1b7f7bdd5cf472960bc9ecf8e2bed4e3c" in apply_script
+assert "DesktopPet-1.7.6.patch" in apply_script and "DesktopPet-1.7.2.patch" not in apply_script
 
 # v1.7.4: content-only scrolling, buffered complete owner draw and Apply-only sizing.
 wheel=center.split('if((m==WM_VSCROLL||m==WM_MOUSEWHEEL)',1)[1].split('if(m==WM_GETMINMAXINFO)',1)[0]
@@ -90,3 +90,11 @@ assert 'api.end(batch)' in theme and 'if(!result.endOk)' in theme and 'sameParen
 for path in ['src/settings_center.h','src/form.h','src/timer_window.h']:assert 'BeginDeferWindowPos(' not in read(path) and 'EndDeferWindowPos(' not in read(path)
 for detail in ['begin_error','defer_error','end_error','preview.intersection.content','invalidate_result','clip_type','drawitem_count','last_paint_complete']:assert detail in center
 assert 'testDumpLayout(std::cerr)' in native and 'for(int stage:{1,2,3})' in native
+
+assert 'hooks.visibility=[&](bool open){settingsOpen=open;applyTopmost();}' in main
+assert 'callbacks.visibility(true)' in center and 'callbacks.visibility(false)' in center
+assert 'keepPetBelowSettings(' in theme and 'keepBelowSettings();' in main
+assert 'sliderControlStyle' in center and 'sliderControlStyle' in read('src/scale_window.h')
+assert 'TBS_NOTICKS' in theme and 'TBS_AUTOTICKS' not in center and 'TBS_AUTOTICKS' not in read('src/scale_window.h')
+assert 'put(536+n*3,m,row+30,boundedPetSliderWidth(body-112),34)' in center
+assert 'put(537+n*3,m+12+boundedPetSliderWidth(body-112),row+30,68,30)' in center
